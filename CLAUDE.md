@@ -104,4 +104,5 @@ Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`
 - Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
 - Many stations stream over plain `http://`. Release builds only allow that through `usesCleartextTraffic` under `expo-build-properties` in `app.json`; debug builds always allow it, so a regression won't show in development.
 - `plugins/with-gradle-memory.js` raises Gradle's memory limits; without it R8 fails with `OutOfMemoryError: Metaspace`.
-- Release builds use R8. A new native library may need keep rules in `extraProguardRules` in `app.json`.
+- Release builds use R8 with optimization on. A new native library may need keep rules in `extraProguardRules` in `app.json`; keep them narrow, since a broad `-keep` turns optimization off for everything it matches.
+- Google Play flags the `Window.setStatusBarColor`/`setNavigationBarColor` calls in React Native and Material. An `-assumenosideeffects` rule in `extraProguardRules` strips them from release builds, and `plugins/with-system-bar-theme.js` sets the same colours in the theme for Android 14 and older. Change one only with the other, and check the bars on an Android 9 and an Android 14 emulator.

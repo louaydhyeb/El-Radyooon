@@ -107,6 +107,8 @@ async function ensureAndroidChannel() {
   if (Platform.OS !== 'android') {
     return;
   }
+  // The lint rule can't see enums through this package's re-exports; typecheck can.
+  /* eslint-disable import/namespace */
   await Notifications.setNotificationChannelAsync(ALARM_CHANNEL, {
     name: t('alarm.title'),
     importance: Notifications.AndroidImportance.MAX,
@@ -114,6 +116,7 @@ async function ensureAndroidChannel() {
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     bypassDnd: false,
   });
+  /* eslint-enable import/namespace */
 }
 
 export async function requestAlarmPermission(): Promise<boolean> {

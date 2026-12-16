@@ -311,7 +311,7 @@ export function ExploreScreen() {
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator color={colors.primaryFixed} style={{ margin: 16 }} />
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <ExploreStationCard
