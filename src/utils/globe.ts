@@ -124,6 +124,67 @@ export function placeName(place: GlobePlace, locale: AppLocale): string {
   return place.names ? localized(place.names, locale) : countryName(place.countrycode, locale);
 }
 
+export type MorningPlace = {
+  index: number;
+  /** The sun is on the horizon, rather than already up. */
+  sunrise: boolean;
+};
+
+/** Heights of the sun, in degrees: around sunrise first, then later and later in the morning. */
+const MORNING_HEIGHTS = [
+  [-3, 6],
+  [-6, 20],
+  [-6, 45],
+] as const;
+const ENOUGH_PLACES = 8;
+/** Sine of the angle the sun still has to turn before noon: at least an hour and a half. */
+const BEFORE_NOON = 0.4;
+
+/** Places where the sun is coming up. Later in the morning when it rises over empty ocean. */
+export function morningPlaces(date: Date, excluded: (index: number) => boolean): MorningPlace[] {
+  const sun = sunPosition(date);
+  const [sunX, sunY, sunZ] = toVector(sun.lat, sun.lng);
+  const sunEquator = Math.hypot(sunX, sunY);
+  const rising: { index: number; height: number }[] = [];
+  vectors.forEach(([x, y, z], index) => {
+    // The sun climbs while it is to the east. In a polar winter it stays low even around noon.
+    const east = (x * sunY - y * sunX) / (Math.hypot(x, y) * sunEquator);
+    if (east > BEFORE_NOON && !excluded(index)) {
+      rising.push({ index, height: Math.asin(x * sunX + y * sunY + z * sunZ) / RADIANS });
+    }
+  });
+  let found: typeof rising = [];
+  for (const [low, high] of MORNING_HEIGHTS) {
+    found = rising.filter(({ height }) => height >= low && height <= high);
+    if (found.length >= ENOUGH_PLACES) {
+      break;
+    }
+  }
+  return found.map(({ index, height }) => ({ index, sunrise: height <= MORNING_HEIGHTS[0][1] }));
+}
+
+/** A morning place at random; those with more stations come up more often. */
+export function pickMorningPlace(
+  date: Date,
+  visited: ReadonlySet<number>,
+  avoidedCountries: readonly string[],
+): MorningPlace {
+  const isVisited = (index: number) => visited.has(index);
+  const isAvoided = (index: number) =>
+    isVisited(index) || avoidedCountries.includes(rawPlaces[index][2]);
+  let places = morningPlaces(date, isAvoided);
+  if (!places.length) {
+    places = morningPlaces(date, isVisited);
+  }
+  if (!places.length) {
+    places = morningPlaces(date, () => false);
+  }
+  const weights = places.map(({ index }) => Math.sqrt(rawPlaces[index][3]));
+  let left = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
+  const at = weights.findIndex((weight) => (left -= weight) < 0);
+  return places[Math.max(0, at)];
+}
+
 /** The longitude equivalent to `lng` that is the shortest turn away from `from`. */
 export function shortestLng(from: number, lng: number): number {
   return from + ((((lng - from + 180) % 360) + 360) % 360) - 180;

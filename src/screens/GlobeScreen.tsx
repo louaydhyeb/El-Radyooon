@@ -4,12 +4,15 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FilterSheet } from '../components/FilterSheet';
-import { GlobeCanvas } from '../components/globe/GlobeCanvas';
+import { GlobeCanvas, globeRadius } from '../components/globe/GlobeCanvas';
 import { GlobeCard } from '../components/globe/GlobeCard';
 import { useGlobeGesture, useGlobeView } from '../components/globe/useGlobeControls';
+import { SunTripBar } from '../components/globe/SunTripBar';
 import { usePulse } from '../components/globe/usePulse';
+import { useSunTrip, type GoToResult } from '../components/globe/useSunTrip';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { useT } from '../i18n';
@@ -38,6 +41,11 @@ const JOURNEY_MS = 1800;
 const SETTLE_MS = 600;
 const FADE_MS = 1500;
 const CLOCK_MS = 30_000;
+const DAWN_MS = 1200;
+const LIFT_MS = 400;
+const BUTTON_SIZE = 44;
+/** Room kept between the place in the middle of the globe and the panel. */
+const PLACE_MARGIN = 28;
 
 type Status = 'idle' | 'loading' | 'ready' | 'empty' | 'offline';
 
@@ -81,11 +89,12 @@ export function GlobeScreen() {
       clearInterval(timer);
       // Leaving: a place still loading must not start playing.
       visit.current += 1;
+      usePlayerStore.getState().undoFadeOut();
     };
   }, []);
 
   const goTo = useCallback(
-    async (index: number, duration: number) => {
+    async (index: number, duration: number): Promise<GoToResult> => {
       const token = ++visit.current;
       const place = placeAt(index);
       setChosen(index);
@@ -101,29 +110,71 @@ export function GlobeScreen() {
         found = null;
       }
       if (token !== visit.current) {
-        return;
+        return 'stale';
       }
       if (!found?.length) {
-        setStatus(found ? 'empty' : 'offline');
-        return;
+        const result = found ? 'empty' : 'offline';
+        setStatus(result);
+        usePlayerStore.getState().undoFadeOut();
+        return result;
       }
       setStations(found);
       setStatus('ready');
       const player = usePlayerStore.getState();
       const alreadyHere =
         player.isPlaying && placeIndexOf(player.currentStation?.stationuuid) === index;
-      if (!alreadyHere) {
+      if (alreadyHere) {
+        player.undoFadeOut();
+      } else {
         browse(found[0], found);
       }
+      return 'ready';
     },
     [flyTo],
   );
 
-  const onGrab = useCallback(() => {
+  const onInterrupted = useCallback(() => {
     visit.current += 1;
+    usePlayerStore.getState().undoFadeOut();
+    setStatus((before) => (before === 'loading' ? 'idle' : before));
+  }, []);
+  const onOffline = useCallback(() => setStatus('offline'), []);
+  const trip = useSunTrip({ focused, goTo, onInterrupted, onOffline });
+  const { end: endTrip, travelling } = trip;
+
+  const dawn = useSharedValue(0);
+  useEffect(() => {
+    dawn.set(withTiming(travelling ? 1 : 0, { duration: DAWN_MS }));
+  }, [dawn, travelling]);
+
+  // On small screens the panel would hide the place: the globe moves up as far as it must.
+  const bottomInset = Math.max(insets.bottom, 12) + 12;
+  const topInset = insets.top + 8;
+  const [panelHeight, setPanelHeight] = useState(0);
+  const panelTop = height - bottomInset - panelHeight;
+  const radius = globeRadius(width, height, 1);
+  const overlap = height / 2 + radius - panelTop;
+  const roomAbove = height / 2 - radius - topInset - BUTTON_SIZE;
+  const lift = Math.max(0, Math.min(overlap, roomAbove), height / 2 + PLACE_MARGIN - panelTop);
+  const lifted = useSharedValue(0);
+  useEffect(() => {
+    lifted.set(withTiming(lift, { duration: LIFT_MS }));
+  }, [lift, lifted]);
+  const globeStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lifted.get() }] }));
+
+  /** Somewhere chosen by hand, which ends the trip. */
+  const visitPlace = (index: number) => {
+    endTrip();
+    void goTo(index, JOURNEY_MS);
+  };
+
+  const onGrab = useCallback(() => {
+    endTrip();
+    visit.current += 1;
+    usePlayerStore.getState().undoFadeOut();
     setChosen(null);
     setStatus('idle');
-  }, []);
+  }, [endTrip]);
   const onMove = useCallback((lat: number, lng: number) => {
     const [nearest] = nearestPlaces(lat, lng);
     if (nearest !== passing.current) {
@@ -183,18 +234,21 @@ export function GlobeScreen() {
           accessibilityRole="image"
           accessibilityLabel={t('globe.title')}
         >
-          <GlobeCanvas
-            view={view}
-            width={width}
-            height={height}
-            sun={sunPosition(now)}
-            target={place}
-            pulse={pulse}
-          />
+          <Animated.View style={globeStyle}>
+            <GlobeCanvas
+              view={view}
+              width={width}
+              height={height}
+              sun={sunPosition(now)}
+              target={place}
+              pulse={pulse}
+              dawn={dawn}
+            />
+          </Animated.View>
         </View>
       </GestureDetector>
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: topInset }]} pointerEvents="box-none">
         <PressableScale
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
@@ -205,6 +259,18 @@ export function GlobeScreen() {
         </PressableScale>
         <View style={styles.tools}>
           <PressableScale
+            onPress={travelling ? trip.end : trip.start}
+            accessibilityRole="button"
+            accessibilityLabel={travelling ? t('trip.stop') : t('trip.start')}
+            style={[styles.button, travelling && styles.buttonOn]}
+          >
+            <Icon
+              name="wb-twilight"
+              size={22}
+              color={travelling ? colors.surfaceContainerLowest : colors.dawn}
+            />
+          </PressableScale>
+          <PressableScale
             onPress={() => setListOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={t('globe.countries')}
@@ -213,7 +279,7 @@ export function GlobeScreen() {
             <Icon name="search" size={22} color={colors.onSurface} />
           </PressableScale>
           <PressableScale
-            onPress={() => void goTo(Math.floor(Math.random() * PLACE_COUNT), JOURNEY_MS)}
+            onPress={() => visitPlace(Math.floor(Math.random() * PLACE_COUNT))}
             accessibilityRole="button"
             accessibilityLabel={t('globe.random')}
             style={styles.button}
@@ -224,7 +290,8 @@ export function GlobeScreen() {
       </View>
 
       <View
-        style={[styles.bottom, { bottom: Math.max(insets.bottom, 12) + 12 }]}
+        style={[styles.bottom, travelling && styles.bottomTight, { bottom: bottomInset }]}
+        onLayout={(event) => setPanelHeight(event.nativeEvent.layout.height)}
         pointerEvents="box-none"
       >
         <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.place}>
@@ -245,6 +312,16 @@ export function GlobeScreen() {
             <Text style={styles.details}>{t('globe.howTo')}</Text>
           )}
         </View>
+        {travelling ? (
+          <SunTripBar
+            sunrise={trip.stop?.sunrise ?? null}
+            leftMs={trip.leftMs}
+            minutes={trip.minutes}
+            onChangeMinutes={trip.changeMinutes}
+            onNext={trip.next}
+            onStop={trip.end}
+          />
+        ) : null}
         <GlobeCard
           onOpenPlayer={() => navigation.navigate('Player')}
           onNextHere={canSkip ? nextHere : undefined}
@@ -257,7 +334,7 @@ export function GlobeScreen() {
         options={countries}
         selectedId={place?.countrycode}
         searchPlaceholder={t('globe.searchCountry')}
-        onSelect={(code) => void goTo(mainPlace(code), JOURNEY_MS)}
+        onSelect={(code) => visitPlace(mainPlace(code))}
         onClose={() => setListOpen(false)}
       />
     </View>
@@ -281,20 +358,27 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   button: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: BUTTON_SIZE,
+    height: BUTTON_SIZE,
+    borderRadius: BUTTON_SIZE / 2,
     backgroundColor: colors.surfaceContainerLow,
     borderWidth: 1,
     borderColor: colors.white10,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  buttonOn: {
+    backgroundColor: colors.dawn,
+    borderColor: colors.dawn,
+  },
   bottom: {
     position: 'absolute',
     left: 16,
     right: 16,
     gap: 20,
+  },
+  bottomTight: {
+    gap: 10,
   },
   place: {
     alignItems: 'center',

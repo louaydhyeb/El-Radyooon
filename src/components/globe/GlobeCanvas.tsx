@@ -26,6 +26,8 @@ type Props = {
   target: { lat: number; lng: number } | null;
   /** 0–1, how strongly the target place pulses. */
   pulse: SharedValue<number>;
+  /** 0–1, how strongly the sunrise glows. */
+  dawn?: SharedValue<number>;
 };
 
 const DOT_DEGREES = 0.3;
@@ -38,7 +40,7 @@ export function globeRadius(width: number, height: number, zoom: number): number
   return Math.min(width * 0.46, height * 0.4) * zoom;
 }
 
-export function GlobeCanvas({ view, width, height, sun, target, pulse }: Props) {
+export function GlobeCanvas({ view, width, height, sun, target, pulse, dawn }: Props) {
   const land = useImage(require('../../../assets/globe/land.png'));
   const dots = useImage(require('../../../assets/globe/dots.png'));
   const sunVector = toVector(sun.lat, sun.lng);
@@ -76,6 +78,7 @@ export function GlobeCanvas({ view, width, height, sun, target, pulse }: Props) 
       target: targetVector,
       targetOn,
       pulse: pulse.value,
+      dawn: dawn?.value ?? 0,
     };
   });
 

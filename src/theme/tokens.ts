@@ -39,6 +39,7 @@ export const colors = {
   inversePrimary: '#4f6600',
   surface: '#131317',
   primaryFixed: '#c6f340',
+  dawn: '#ffb366',
   secondaryFixed: '#e4e1ea',
   onSurface: '#e4e1e7',
   secondaryFixedDim: '#c8c5cd',

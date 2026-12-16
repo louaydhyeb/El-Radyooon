@@ -81,6 +81,8 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - Per-pixel work is what costs on phones: compute anything constant across the frame in `GlobeCanvas` and pass it as a uniform.
 - Station details are fetched on arrival (`src/services/globeStations.ts`), with stations from nearby places appended to the queue for dead streams.
 - The globe plays with `source: 'browse'`: a station only reaches recents, song history and the directory's click count after 10 seconds of sound, and auto-skip never leaves its queue.
+- "Follow the sun" (`useSunTrip`) is on while `playerStore.travelling` is true. `pause()` and any play with `source: 'user'` turn it off, as does a ringing alarm (which may reuse the radio already playing). Nothing counts as listened to until the trip ends.
+- `fadeOut()` leaves the volume at zero for the next `playWithFadeIn()`. If nothing follows, call `undoFadeOut()`.
 - `visit` in `GlobeScreen` is a token like the ones in `playerStore`: touching the globe or leaving invalidates a pending start.
 
 ### i18n

@@ -14,7 +14,8 @@ import { useSongsStore } from './songsStore';
 
 /**
  * 'auto' is a dead-stream skip. 'browse' is the globe: many stations are only passed through, so
- * one counts as listened to (recents, directory click, songs) after BROWSE_COMMIT_MS of sound.
+ * one counts as listened to (recents, directory click, songs) after BROWSE_COMMIT_MS of sound,
+ * and during a trip (`travelling`) only the one playing when it ends.
  */
 type PlaySource = 'user' | 'auto' | 'browse';
 type FadeOptions = { source?: PlaySource; durationMs?: number };
@@ -28,6 +29,8 @@ type PlayerState = {
   error: string | null;
   nowPlaying: NowPlaying | null;
   sleepTimerEndsAt: number | null;
+  /** The globe is following the sun. Ends when the radio is paused or chosen by hand. */
+  travelling: boolean;
   playStation: (
     station: RadioStation,
     queue?: RadioStation[],
@@ -44,6 +47,11 @@ type PlayerState = {
     queue?: RadioStation[],
     options?: FadeOptions,
   ) => Promise<void>;
+  /** Fades out the radio about to be replaced by playWithFadeIn(). */
+  fadeOut: (durationMs: number) => Promise<void>;
+  /** Brings the volume back when nothing replaced the faded radio after all. */
+  undoFadeOut: () => void;
+  setTravelling: (travelling: boolean) => void;
   setSleepTimer: (minutes: number) => void;
   clearError: () => void;
 };
@@ -66,6 +74,7 @@ let deadWatch: ReturnType<typeof setTimeout> | null = null;
 let fadeToken = 0;
 /** The user's real volume while a fade-in temporarily lowers it. */
 let fadeTarget: number | null = null;
+let fadedOut = false;
 let wantPlaying = false;
 let autoNextLock = false;
 /** True while the globe picks stations. Auto-skips then stay within its queue. */
@@ -238,7 +247,7 @@ export const usePlayerStore = create<PlayerState>()(
       };
 
       const armCommit = (station: RadioStation) => {
-        if (commitTimer || uncommittedUuid !== station.stationuuid) {
+        if (commitTimer || get().travelling || uncommittedUuid !== station.stationuuid) {
           return;
         }
         commitTimer = setTimeout(() => {
@@ -312,6 +321,7 @@ export const usePlayerStore = create<PlayerState>()(
       /** Ends any fade-in and puts the user's volume back. */
       const cancelFade = () => {
         fadeToken += 1;
+        fadedOut = false;
         if (fadeTarget == null) {
           return;
         }
@@ -345,6 +355,7 @@ export const usePlayerStore = create<PlayerState>()(
         error: null,
         nowPlaying: null,
         sleepTimerEndsAt: null,
+        travelling: false,
 
         playStation: async (station, queue, source = 'user') => {
           wantPlaying = true;
@@ -364,6 +375,7 @@ export const usePlayerStore = create<PlayerState>()(
             isPlaying: false,
             error: null,
             nowPlaying: null,
+            travelling: get().travelling && browsing,
           });
           clearCommitTimer();
           uncommittedUuid = browsing ? station.stationuuid : null;
@@ -413,6 +425,7 @@ export const usePlayerStore = create<PlayerState>()(
 
         pause: async () => {
           wantPlaying = false;
+          set({ travelling: false });
           clearDeadWatch();
           stopIcy();
           useAlarmStore.getState().setRinging(null);
@@ -436,9 +449,12 @@ export const usePlayerStore = create<PlayerState>()(
           queue,
           { source = 'user', durationMs = FADE_IN_MS } = {},
         ) => {
+          // Read before the fade is dropped: bringing the old radio back first would be heard.
+          const current = fadeTarget ?? get().volume;
+          fadeTarget = null;
           cancelFade();
-          const current = get().volume;
-          const target = current > MIN_FADE_TARGET ? current : DEFAULT_VOLUME;
+          // An alarm must be heard; a trip must not undo a volume turned down on purpose.
+          const target = current > MIN_FADE_TARGET || get().travelling ? current : DEFAULT_VOLUME;
           set({ volume: 0 });
           const started = get().playStation(station, queue, source);
           // playStation cancels fades as it starts, so claim this one right after.
@@ -467,6 +483,45 @@ export const usePlayerStore = create<PlayerState>()(
           }
           if (token === fadeToken) {
             fadeTarget = null;
+          }
+        },
+
+        fadeOut: async (durationMs) => {
+          cancelFade();
+          if (!get().isPlaying) {
+            return;
+          }
+          const token = fadeToken;
+          const from = get().volume;
+          fadeTarget = from;
+          fadedOut = true;
+          for (let step = FADE_STEPS - 1; step >= 0; step -= 1) {
+            await delay(durationMs / FADE_STEPS);
+            if (token !== fadeToken) {
+              return;
+            }
+            const volume = (from * step) / FADE_STEPS;
+            set({ volume });
+            await audioService.setVolume(volume);
+          }
+        },
+
+        undoFadeOut: () => {
+          if (fadedOut) {
+            cancelFade();
+          }
+        },
+
+        setTravelling: (travelling) => {
+          if (travelling === get().travelling) {
+            return;
+          }
+          set({ travelling });
+          const { currentStation, isPlaying } = get();
+          if (travelling) {
+            clearCommitTimer();
+          } else if (isPlaying && currentStation) {
+            armCommit(currentStation);
           }
         },
 

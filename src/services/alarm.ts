@@ -248,6 +248,8 @@ export async function fireAlarm(alarmId: string | null) {
     return;
   }
   const player = usePlayerStore.getState();
+  // A trip about to change station would otherwise play over the alarm.
+  player.setTravelling(false);
   if (player.currentStation?.stationuuid === station.stationuuid && player.isPlaying) {
     useAlarmStore.getState().setRinging(alarm.id);
     openPlayer();

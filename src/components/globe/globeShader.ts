@@ -26,6 +26,7 @@ uniform float crowdGlow;
 uniform float3 target;
 uniform float targetOn;
 uniform float pulse;
+uniform float dawn;
 
 const float DEGREES = 57.2957795;
 const float TEXEL = 360.0 / 2048.0;
@@ -34,6 +35,7 @@ const float COAST_RANGE = 1.5;
 const float3 SPACE = float3(0.055, 0.055, 0.071);
 const float3 LIME = float3(0.776, 0.953, 0.251);
 const float3 ICE = float3(0.36, 0.78, 0.86);
+const float3 EMBER = float3(1.0, 0.50, 0.17);
 
 float decode(float channel) {
   return (channel * 255.0 - 128.0) / 127.0;
@@ -95,6 +97,9 @@ half4 main(float2 position) {
   float coastline = 1.0 - smoothstep(0.35 * grain, 1.15 * grain, abs(shore));
   color += mix(ICE, LIME, 0.35) * coastline * (0.13 + 0.12 * day) * z;
   color += float3(0.055, 0.030, 0.012) * dusk * dusk;
+  // While following the sun, its rising side glows.
+  float rising = smoothstep(-0.05, 0.3, dir.x * sun.y - dir.y * sun.x);
+  color += EMBER * dusk * dusk * rising * dawn * 0.3;
 
   // The sun's reflection on water.
   float shine = max(dot(dir, halfway), 0.0);
