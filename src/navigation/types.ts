@@ -14,6 +14,7 @@ export type TabParamList = {
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Player: undefined;
+  Globe: undefined;
   Settings: undefined;
   Alarms: undefined;
   Songs: undefined;

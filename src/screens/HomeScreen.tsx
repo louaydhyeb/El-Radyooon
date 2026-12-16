@@ -190,6 +190,23 @@ export function HomeScreen() {
         </ScrollView>
 
         <PressableScale
+          onPress={() => navigation.navigate('Globe')}
+          scale={0.98}
+          accessibilityRole="button"
+          style={styles.surprise}
+        >
+          <View style={styles.surpriseIcon}>
+            <Icon name="public" size={22} color={colors.onPrimaryFixed} />
+          </View>
+          <View style={styles.surpriseText}>
+            <Text style={styles.surpriseTitle}>{t('globe.title')}</Text>
+            <Text style={styles.surpriseHint} numberOfLines={1}>
+              {t('globe.hint')}
+            </Text>
+          </View>
+        </PressableScale>
+
+        <PressableScale
           onPress={() => void surpriseMe()}
           disabled={surprising}
           scale={0.98}

@@ -1,4 +1,14 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { colors, fonts, radii } from '../theme/tokens';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -15,12 +25,36 @@ type Props = {
   selectedId?: string;
   onSelect: (id: string) => void;
   onClose: () => void;
+  /** Shows a search field above the options. */
+  searchPlaceholder?: string;
 };
 
-export function FilterSheet({ visible, title, options, selectedId, onSelect, onClose }: Props) {
+function searchable(text: string) {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+export function FilterSheet({
+  visible,
+  title,
+  options,
+  selectedId,
+  onSelect,
+  onClose: close,
+  searchPlaceholder,
+}: Props) {
+  const [query, setQuery] = useState('');
+  const needle = searchable(query.trim());
+  const shown = needle
+    ? options.filter((option) => searchable(option.label).includes(needle))
+    : options;
+  const onClose = () => {
+    setQuery('');
+    close();
+  };
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior="padding" style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -32,8 +66,23 @@ export function FilterSheet({ visible, title, options, selectedId, onSelect, onC
               <Icon name="close" size={18} color={colors.onSurfaceVariant} />
             </PressableScale>
           </View>
-          <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={styles.list}>
-            {options.map((option) => {
+          {searchPlaceholder ? (
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={searchPlaceholder}
+              placeholderTextColor={colors.onSurfaceVariant}
+              accessibilityLabel={searchPlaceholder}
+              autoCorrect={false}
+              style={styles.search}
+            />
+          ) : null}
+          <ScrollView
+            style={{ maxHeight: 420 }}
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+          >
+            {shown.map((option) => {
               const selected = option.id === selectedId;
               return (
                 <PressableScale
@@ -53,7 +102,7 @@ export function FilterSheet({ visible, title, options, selectedId, onSelect, onC
             })}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -107,6 +156,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainer,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  search: {
+    minHeight: 48,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    fontFamily: fonts.hanken.medium,
+    fontSize: 15,
+    color: colors.onSurface,
   },
   list: {
     gap: 8,

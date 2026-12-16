@@ -11,7 +11,12 @@ import { useFavoritesStore } from './favoritesStore';
 import { useRecentsStore } from './recentsStore';
 import { useSongsStore } from './songsStore';
 
-type PlaySource = 'user' | 'auto';
+/**
+ * 'auto' is a dead-stream skip. 'browse' is the globe: many stations are only passed through, so
+ * one counts as listened to (recents, directory click, songs) after BROWSE_COMMIT_MS of sound.
+ */
+type PlaySource = 'user' | 'auto' | 'browse';
+type FadeOptions = { source?: PlaySource; durationMs?: number };
 
 type PlayerState = {
   currentStation: RadioStation | null;
@@ -32,8 +37,12 @@ type PlayerState = {
   playPrevious: () => Promise<void>;
   setVolume: (volume: number) => Promise<void>;
   pause: () => Promise<void>;
-  /** Starts silent and ramps up to the user's volume. Used by the alarm. */
-  playWithFadeIn: (station: RadioStation, queue?: RadioStation[]) => Promise<void>;
+  /** Starts silent and ramps up to the user's volume. Used by the alarm and the globe. */
+  playWithFadeIn: (
+    station: RadioStation,
+    queue?: RadioStation[],
+    options?: FadeOptions,
+  ) => Promise<void>;
   setSleepTimer: (minutes: number) => void;
   clearError: () => void;
 };
@@ -43,6 +52,8 @@ const DEAD_STREAM_MS = 15_000;
 const MAX_AUTO_SKIPS = 6;
 const FADE_IN_MS = 10_000;
 const FADE_STEPS = 16;
+const BROWSE_COMMIT_MS = 10_000;
+const SOUND_POLL_MS = 60;
 const MIN_FADE_TARGET = 0.08;
 const DEFAULT_VOLUME = 0.72;
 
@@ -56,6 +67,11 @@ let fadeToken = 0;
 let fadeTarget: number | null = null;
 let wantPlaying = false;
 let autoNextLock = false;
+/** True while the globe picks stations. Auto-skips then stay within its queue. */
+let browsing = false;
+/** The browsed station not yet counted as listened to. */
+let uncommittedUuid: string | null = null;
+let commitTimer: ReturnType<typeof setTimeout> | null = null;
 const deadSkip = new Set<string>();
 
 function clearSleepTimerHandle() {
@@ -82,6 +98,26 @@ function clearDeadWatch() {
   }
 }
 
+function clearCommitTimer() {
+  if (commitTimer) {
+    clearTimeout(commitTimer);
+    commitTimer = null;
+  }
+}
+
+function countAsListened(station: RadioStation) {
+  useRecentsStore.getState().addRecent(station);
+  void radioBrowserApi.clickStation(station.stationuuid);
+}
+
+function saveSong(station: RadioStation, song: NowPlaying) {
+  useSongsStore.getState().recordSong({
+    ...song,
+    stationUuid: station.stationuuid,
+    stationName: station.name,
+  });
+}
+
 function lockScreenFor(station: RadioStation, nowPlaying?: NowPlaying | null) {
   return {
     title: nowPlaying?.title || station.name,
@@ -101,6 +137,9 @@ function pickFallbackStation(current: RadioStation, queue: RadioStation[]): Radi
         return candidate;
       }
     }
+  }
+  if (browsing) {
+    return null;
   }
   const extras = [...useRecentsStore.getState().stations, ...useFavoritesStore.getState().stations];
   for (const station of extras) {
@@ -180,11 +219,9 @@ export const usePlayerStore = create<PlayerState>()(
           return;
         }
         set({ nowPlaying: result });
-        useSongsStore.getState().recordSong({
-          ...result,
-          stationUuid: station.stationuuid,
-          stationName: station.name,
-        });
+        if (uncommittedUuid !== station.stationuuid) {
+          saveSong(station, result);
+        }
         audioService.updateNowPlaying(lockScreenFor(station, result));
       };
 
@@ -197,6 +234,24 @@ export const usePlayerStore = create<PlayerState>()(
         };
         tick();
         icyTimer = setInterval(tick, ICY_POLL_MS);
+      };
+
+      const armCommit = (station: RadioStation) => {
+        if (commitTimer || uncommittedUuid !== station.stationuuid) {
+          return;
+        }
+        commitTimer = setTimeout(() => {
+          commitTimer = null;
+          const { currentStation, isPlaying, nowPlaying } = get();
+          if (!isPlaying || currentStation?.stationuuid !== station.stationuuid) {
+            return;
+          }
+          uncommittedUuid = null;
+          countAsListened(station);
+          if (nowPlaying) {
+            saveSong(station, nowPlaying);
+          }
+        }, BROWSE_COMMIT_MS);
       };
 
       audioService.setStatusHandler((playing, buffering, error) => {
@@ -219,9 +274,11 @@ export const usePlayerStore = create<PlayerState>()(
           const station = get().currentStation;
           if (station) {
             deadSkip.delete(station.stationuuid);
+            armCommit(station);
           }
           return;
         }
+        clearCommitTimer();
         if (!wantPlaying) {
           clearDeadWatch();
           return;
@@ -279,6 +336,7 @@ export const usePlayerStore = create<PlayerState>()(
             cancelFade();
             useAlarmStore.getState().setRinging(null);
             deadSkip.clear();
+            browsing = source === 'browse';
           }
           clearDeadWatch();
           stopIcy();
@@ -290,8 +348,11 @@ export const usePlayerStore = create<PlayerState>()(
             error: null,
             nowPlaying: null,
           });
-          useRecentsStore.getState().addRecent(station);
-          void radioBrowserApi.clickStation(station.stationuuid);
+          clearCommitTimer();
+          uncommittedUuid = browsing ? station.stationuuid : null;
+          if (!browsing) {
+            countAsListened(station);
+          }
           armDeadWatch();
           try {
             await audioService.play(streamUrl(station), lockScreenFor(station));
@@ -353,16 +414,31 @@ export const usePlayerStore = create<PlayerState>()(
           await audioService.setVolume(volume);
         },
 
-        playWithFadeIn: async (station, queue) => {
+        playWithFadeIn: async (
+          station,
+          queue,
+          { source = 'user', durationMs = FADE_IN_MS } = {},
+        ) => {
           cancelFade();
           const current = get().volume;
           const target = current > MIN_FADE_TARGET ? current : DEFAULT_VOLUME;
           set({ volume: 0 });
-          const started = get().playStation(station, queue);
+          const started = get().playStation(station, queue, source);
           // playStation cancels fades as it starts, so claim this one right after.
           const token = fadeToken;
           fadeTarget = target;
           await started;
+          // A short fade would be over before a slow stream makes a sound.
+          while (source === 'browse' && !get().isPlaying) {
+            if (token !== fadeToken) {
+              return;
+            }
+            if (!wantPlaying) {
+              cancelFade();
+              return;
+            }
+            await delay(SOUND_POLL_MS);
+          }
           for (let step = 1; step <= FADE_STEPS; step += 1) {
             if (token !== fadeToken) {
               return;
@@ -370,7 +446,7 @@ export const usePlayerStore = create<PlayerState>()(
             const volume = (target * step) / FADE_STEPS;
             set({ volume });
             await audioService.setVolume(volume);
-            await delay(FADE_IN_MS / FADE_STEPS);
+            await delay(durationMs / FADE_STEPS);
           }
           if (token === fadeToken) {
             fadeTarget = null;

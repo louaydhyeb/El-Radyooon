@@ -61,6 +61,15 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 `src/api/radioBrowserApi.ts` discovers servers, shuffles them, and tries each in turn for every request. Raw responses are converted by `mapStation` to the camelCase-ish `RadioStation` type (`src/types/radio.ts`). Servers cache results per query, even for `order: 'random'`; use `getRandomStations()` for a fresh draw. Get the playable URL with `streamUrl()` from `src/utils/station.ts`.
 
+### Living globe
+
+`GlobeScreen` is a Skia shader (`src/components/globe/globeShader.ts`) driven by Reanimated shared values.
+
+- Places are not drawn one by one: they are baked into `assets/globe/globe.png` as a distance field, and `places.json` holds their names, time zones and station IDs. Regenerate both with `node scripts/build-globe-data.mjs` before a release. `DOT_RANGE` and the texture size must match between the script and the shader.
+- Station details are fetched on arrival (`src/services/globeStations.ts`), with stations from nearby places appended to the queue for dead streams.
+- The globe plays with `source: 'browse'`: a station only reaches recents, song history and the directory's click count after 10 seconds of sound, and auto-skip never leaves its queue.
+- `visit` in `GlobeScreen` is a token like the ones in `playerStore`: touching the globe or leaving invalidates a pending start.
+
 ### i18n
 
 - All UI text goes through `src/i18n/translations.ts`. `fr` is the source dictionary and fallback; `en` and `ar` are typed against its keys, so a new key must be added to all three or typecheck fails.
@@ -79,4 +88,5 @@ Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`
 - `modules/` holds hand-written, Android-only local Expo modules (Kotlin). Widget code lives in `modules/home-widget/`.
 - Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
 - Many stations stream over plain `http://`. Release builds only allow that through `usesCleartextTraffic` under `expo-build-properties` in `app.json`; debug builds always allow it, so a regression won't show in development.
+- `plugins/with-gradle-memory.js` raises Gradle's memory limits; without it R8 fails with `OutOfMemoryError: Metaspace`.
 - Release builds use R8. A new native library may need keep rules in `extraProguardRules` in `app.json`.

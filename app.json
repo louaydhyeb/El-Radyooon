@@ -16,19 +16,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.elradyooon.app",
       "infoPlist": {
-        "UIBackgroundModes": [
-          "audio"
-        ],
+        "UIBackgroundModes": ["audio"],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
         "NSMicrophoneUsageDescription": "El Radyooon utilise le micro pour la recherche vocale de radios.",
         "CFBundleAllowMixedLocalizations": true,
-        "CFBundleLocalizations": [
-          "fr",
-          "en",
-          "ar"
-        ]
+        "CFBundleLocalizations": ["fr", "en", "ar"]
       }
     },
     "android": {
@@ -57,6 +51,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/with-gradle-memory",
       "expo-font",
       [
         "expo-splash-screen",

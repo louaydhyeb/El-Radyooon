@@ -8,6 +8,7 @@ import { MiniPlayer } from '../components/MiniPlayer';
 import { AlarmsScreen } from '../screens/AlarmsScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
+import { GlobeScreen } from '../screens/GlobeScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
@@ -99,6 +100,11 @@ export function RootNavigator() {
           name="Player"
           component={PlayerScreen}
           options={{ animation: 'slide_from_bottom', presentation: 'fullScreenModal' }}
+        />
+        <Stack.Screen
+          name="Globe"
+          component={GlobeScreen}
+          options={{ animation: 'fade', gestureEnabled: false }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Alarms" component={AlarmsScreen} />
