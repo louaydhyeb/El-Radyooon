@@ -2,13 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native';
 import { audioService } from '../services/audioService';
 import { colors } from '../theme/tokens';
-import {
-  LIVE_ENERGY,
-  barOpacity,
-  idleEqualizerBars,
-  shapeEqualizerBars,
-  takeBars,
-} from '../utils/spectrum';
+import { barOpacity, idleEqualizerBars, shapeEqualizerBars, takeBars } from '../utils/spectrum';
 
 type Variant = 'mini' | 'player';
 
@@ -20,7 +14,7 @@ type Props = {
   style?: ViewStyle;
 };
 
-function lerpTo(value: Animated.Value, toValue: number, duration = 70) {
+function lerpTo(value: Animated.Value, toValue: number, duration = 100) {
   value.stopAnimation();
   Animated.timing(value, {
     toValue,
@@ -86,7 +80,7 @@ export function Equalizer({
     startFake();
 
     const unsubscribe = audioService.subscribeSpectrum((frame) => {
-      if (!frame || frame.energy < LIVE_ENERGY) {
+      if (!frame) {
         return;
       }
       stopFake();

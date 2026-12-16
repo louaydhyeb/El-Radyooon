@@ -12,7 +12,8 @@ type HomeWidgetNative = {
   addListener: (eventName: 'onToggle', listener: () => void) => { remove: () => void };
 };
 
-const native = Platform.OS === 'android' ? requireOptionalNativeModule<HomeWidgetNative>('HomeWidget') : null;
+const native =
+  Platform.OS === 'android' ? requireOptionalNativeModule<HomeWidgetNative>('HomeWidget') : null;
 
 export type HomeWidgetSnapshot = {
   stationName: string;

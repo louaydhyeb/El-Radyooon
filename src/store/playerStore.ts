@@ -410,7 +410,8 @@ export const usePlayerStore = create<PlayerState>()(
               await get().pause();
             } else {
               wantPlaying = true;
-              if (!audioService.isReady()) {
+              // After an error the player has stopped for good: only loading the stream again helps.
+              if (!audioService.isReady() || get().error) {
                 await get().playStation(currentStation, get().queue);
                 return;
               }

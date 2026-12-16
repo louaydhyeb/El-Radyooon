@@ -32,12 +32,18 @@ if (Platform.OS === 'android' && isHomeWidgetAvailable()) {
   });
 }
 
+let stopSync: (() => void) | null = null;
+
+/** Safe to call twice: the widget can start it before the app is opened. */
 export function startHomeWidgetSync(): () => void {
   if (Platform.OS !== 'android' || !isHomeWidgetAvailable()) {
     return () => undefined;
   }
 
   pushFromPlayer();
+  if (stopSync) {
+    return stopSync;
+  }
 
   const unsubPlayer = usePlayerStore.subscribe((state, prev) => {
     if (
@@ -60,8 +66,10 @@ export function startHomeWidgetSync(): () => void {
     pushFromPlayer();
   });
 
-  return () => {
+  stopSync = () => {
+    stopSync = null;
     unsubPlayer();
     unsubSettings();
   };
+  return stopSync;
 }

@@ -101,7 +101,7 @@ Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`
 
 - Root `android/` and `ios/` are generated and gitignored; configure them through `app.json`.
 - `modules/` holds hand-written, Android-only local Expo modules (Kotlin). Widget code lives in `modules/home-widget/`.
-- Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
+- Widget taps go to JS when the module is alive. Otherwise `WidgetPlayService` loads the JS without a screen and runs the `WidgetPlay` headless task (`src/services/widgetPlayTask.ts`), registered in `index.ts`. `App` isn't mounted then, so nothing the task needs may depend on `App.tsx`.
 - Many stations stream over plain `http://`. Release builds only allow that through `usesCleartextTraffic` under `expo-build-properties` in `app.json`; debug builds always allow it, so a regression won't show in development.
 - `plugins/with-gradle-memory.js` raises Gradle's memory limits; without it R8 fails with `OutOfMemoryError: Metaspace`.
 - Release builds use R8 with optimization on. A new native library may need keep rules in `extraProguardRules` in `app.json`; keep them narrow, since a broad `-keep` turns optimization off for everything it matches.

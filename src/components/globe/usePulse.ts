@@ -38,7 +38,7 @@ export function usePulse(active: boolean) {
         sampled = true;
         cancelAnimation(pulse);
       }
-      pulse.set(Math.min(1, frame.energy * 1.65));
+      pulse.set(frame.energy);
       clearTimeout(stale);
       stale = setTimeout(breathe, STALE_MS);
     });

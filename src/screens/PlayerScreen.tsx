@@ -114,7 +114,7 @@ export function PlayerScreen() {
         fake?.stop();
         fake = null;
       }
-      glowPulse.setValue(Math.min(1, frame.energy * 1.65));
+      glowPulse.setValue(frame.energy);
       if (stale) {
         clearTimeout(stale);
       }

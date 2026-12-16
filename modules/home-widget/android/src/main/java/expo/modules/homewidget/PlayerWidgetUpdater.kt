@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 
@@ -18,8 +17,6 @@ object PlayerWidgetUpdater {
   const val KEY_TOGGLE_LABEL = "toggleLabel"
 
   const val ACTION_TOGGLE = "expo.modules.homewidget.TOGGLE"
-  private const val AUDIO_TOGGLE = "expo.modules.audio.action.TOGGLE"
-  private const val AUDIO_SERVICE = "expo.modules.audio.service.AudioControlsService"
 
   fun publish(
     context: Context,
@@ -89,23 +86,23 @@ object PlayerWidgetUpdater {
     if (HomeWidgetModule.emitToggle()) {
       return
     }
-    if (!startAudioToggle(context)) {
+    // The app isn't running, so nothing is playing either.
+    if (WidgetPlayService.start(context)) {
+      showConnecting(context)
+    } else {
       openApp(context)
     }
   }
 
-  private fun startAudioToggle(context: Context): Boolean {
-    return try {
-      val intent = Intent().setClassName(context.packageName, AUDIO_SERVICE).setAction(AUDIO_TOGGLE)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        context.startForegroundService(intent)
-      } else {
-        context.startService(intent)
-      }
-      true
-    } catch (_: Exception) {
-      false
-    }
+  /** Shown at once, as loading the app takes a moment. */
+  private fun showConnecting(context: Context) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      .edit()
+      .putString(KEY_SUBTITLE, context.getString(R.string.widget_connecting))
+      .putBoolean(KEY_PLAYING, false)
+      .remove(KEY_TOGGLE_LABEL)
+      .apply()
+    refresh(context)
   }
 
   fun openApp(context: Context) {

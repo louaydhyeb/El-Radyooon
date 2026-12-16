@@ -12,5 +12,9 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/player_widget_info" />
     </receiver>
+    <service
+      android:name=".WidgetPlayService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback" />
   </application>
 </manifest>

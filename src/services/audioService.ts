@@ -10,13 +10,7 @@ import {
 } from 'expo-audio';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import {
-  LIVE_ENERGY,
-  mixChannels,
-  smoothSpectrum,
-  spectrumFromFrames,
-  type SpectrumFrame,
-} from '../utils/spectrum';
+import { mixChannels, SpectrumAnalyzer, type SpectrumFrame } from '../utils/spectrum';
 
 type StatusHandler = (playing: boolean, buffering: boolean, error?: string) => void;
 type SpectrumHandler = (frame: SpectrumFrame | null) => void;
@@ -34,7 +28,7 @@ class AudioService {
   private samplingDenied = false;
   private samplingLock = false;
   private lastSampleAt = 0;
-  private smoothed: SpectrumFrame | null = null;
+  private analyzer = new SpectrumAnalyzer();
   private onStatus: StatusHandler | null = null;
   private spectrumListeners = new Set<SpectrumHandler>();
 
@@ -48,8 +42,8 @@ class AudioService {
 
   subscribeSpectrum(handler: SpectrumHandler): () => void {
     this.spectrumListeners.add(handler);
-    if (this.smoothed) {
-      handler(this.smoothed);
+    if (this.analyzer.current) {
+      handler(this.analyzer.current);
     }
     return () => {
       this.spectrumListeners.delete(handler);
@@ -65,7 +59,7 @@ class AudioService {
     if (status.playing) {
       void this.attachSampling();
     } else {
-      this.smoothed = null;
+      this.analyzer.reset();
       this.emitSpectrum(null);
     }
   };
@@ -80,12 +74,10 @@ class AudioService {
     if (!frames.length) {
       return;
     }
-    const next = smoothSpectrum(this.smoothed, spectrumFromFrames(frames));
-    if (next.energy < LIVE_ENERGY) {
-      return;
+    const spectrum = this.analyzer.analyze(frames);
+    if (spectrum) {
+      this.emitSpectrum(spectrum);
     }
-    this.smoothed = next;
-    this.emitSpectrum(this.smoothed);
   };
 
   private ensurePlayer() {
@@ -173,7 +165,7 @@ class AudioService {
 
     const player = this.ensurePlayer();
     this.samplingReady = false;
-    this.smoothed = null;
+    this.analyzer.reset();
     player.replace({ uri });
     player.volume = 1;
     player.play();
@@ -216,7 +208,7 @@ class AudioService {
     this.sampleSubscription?.remove();
     this.sampleSubscription = null;
     this.samplingReady = false;
-    this.smoothed = null;
+    this.analyzer.reset();
     this.emitSpectrum(null);
     if (!this.player) {
       return;

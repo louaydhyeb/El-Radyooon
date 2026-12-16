@@ -81,6 +81,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
           "color": "#c6f340",
           "defaultChannel": "el-radyooon-alarm"
         }

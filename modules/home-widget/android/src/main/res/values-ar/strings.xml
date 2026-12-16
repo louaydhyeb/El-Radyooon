@@ -7,4 +7,6 @@
   <string name="widget_brand">EL RADYOOON</string>
   <string name="widget_play">تشغيل</string>
   <string name="widget_pause">إيقاف</string>
+  <string name="widget_connecting">جاري الاتصال…</string>
+  <string name="widget_channel">الأداة</string>
 </resources>
