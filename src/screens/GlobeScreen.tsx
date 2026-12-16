@@ -3,7 +3,6 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
-import { getLocales } from 'expo-localization';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FilterSheet } from '../components/FilterSheet';
@@ -15,13 +14,12 @@ import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { useT } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
-import { loadPlaceStations, placeIndexOf } from '../services/globeStations';
+import { globeStart, loadPlaceStations, placeIndexOf } from '../services/globeStations';
 import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { colors, fonts } from '../theme/tokens';
 import type { RadioStation } from '../types/radio';
 import {
-  countryCentre,
   countryCodes,
   countryName,
   localTime,
@@ -42,14 +40,6 @@ const FADE_MS = 1500;
 const CLOCK_MS = 30_000;
 
 type Status = 'idle' | 'loading' | 'ready' | 'empty' | 'offline';
-
-function startPosition() {
-  const playing = placeIndexOf(usePlayerStore.getState().currentStation?.stationuuid);
-  if (playing != null) {
-    return placeAt(playing);
-  }
-  return countryCentre(getLocales()[0]?.regionCode ?? '') ?? { lat: 30, lng: 8 };
-}
 
 function wait(ms: number) {
   return new Promise<void>((resolve) => {
@@ -73,7 +63,7 @@ export function GlobeScreen() {
   const currentStation = usePlayerStore((s) => s.currentStation);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
 
-  const [start] = useState(startPosition);
+  const [start] = useState(globeStart);
   const [now, setNow] = useState(() => new Date());
   const [chosen, setChosen] = useState<number | null>(null);
   const [status, setStatus] = useState<Status>('idle');

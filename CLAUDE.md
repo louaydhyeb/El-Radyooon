@@ -50,6 +50,10 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - Android 14+ doesn't grant exact-alarm permission by default, so alarms may be delivered late (up to about an hour) until the user allows it. `AlarmsScreen` prompts for it when an alarm is turned on, using the local `modules/exact-alarm/` module, and alarms are rescheduled once it is granted.
 - `playerStore.playWithFadeIn()` temporarily lowers the volume; `fadeTarget` holds the user's real one. Stop playback with `pause()`, which restores it.
 
+### Launch and tutorial
+
+`App.tsx` keeps the splash screen until fonts and `settingsStore` are loaded (1.5s at most), then opens `WelcomeScreen` if `welcomeSeen` is false, otherwise `Tabs`. `welcomeSeen` is set on skipping or finishing, not on opening. Settings opens the same screen again, so it must handle both having and not having a screen to go back to.
+
 ### Stores
 
 - Import `create` from `src/store/create.ts`, **not** from `zustand`. It wraps `createWithEqualityFn` to avoid infinite re-renders under React 19.

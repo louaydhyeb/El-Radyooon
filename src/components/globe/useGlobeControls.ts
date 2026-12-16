@@ -49,6 +49,7 @@ type Options = {
   view: GlobeView;
   width: number;
   height: number;
+  zoomable?: boolean;
   /** A finger took hold of the globe. */
   onGrab: () => void;
   /** The globe is turning under the finger or on its own momentum. */
@@ -58,7 +59,15 @@ type Options = {
 };
 
 /** The callbacks must be stable, or the gesture is rebuilt on every render. */
-export function useGlobeGesture({ view, width, height, onGrab, onMove, onRest }: Options) {
+export function useGlobeGesture({
+  view,
+  width,
+  height,
+  zoomable = true,
+  onGrab,
+  onMove,
+  onRest,
+}: Options) {
   const { lat, lng, zoom } = view;
   const pinchStart = useSharedValue(1);
   const panning = useSharedValue(false);
@@ -134,6 +143,7 @@ export function useGlobeGesture({ view, width, height, onGrab, onMove, onRest }:
       });
 
     const pinch = Gesture.Pinch()
+      .enabled(zoomable)
       .onStart(() => {
         pinchStart.set(zoom.get());
       })
@@ -142,5 +152,5 @@ export function useGlobeGesture({ view, width, height, onGrab, onMove, onRest }:
       });
 
     return Gesture.Simultaneous(pan, pinch);
-  }, [coasting, height, lat, lng, onGrab, onRest, panning, pinchStart, width, zoom]);
+  }, [coasting, height, lat, lng, onGrab, onRest, panning, pinchStart, width, zoom, zoomable]);
 }

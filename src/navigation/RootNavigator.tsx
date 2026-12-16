@@ -14,6 +14,7 @@ import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { SongsScreen } from '../screens/SongsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { WelcomeScreen } from '../screens/WelcomeScreen';
 import type { FavoritesStackParamList, RootStackParamList, TabParamList } from './types';
 import { colors } from '../theme/tokens';
 import { usePlayerStore } from '../store/playerStore';
@@ -84,18 +85,29 @@ function TabLayout() {
   );
 }
 
-export function RootNavigator() {
+type Props = {
+  /** Open on the tutorial instead of Home. Only read when the app starts. */
+  showWelcome: boolean;
+};
+
+export function RootNavigator({ showWelcome }: Props) {
   const locale = useSettingsStore((s) => s.locale);
 
   return (
     <NavigationContainer ref={navigationRef} theme={navTheme} direction={layoutDirection(locale)}>
       <Stack.Navigator
+        initialRouteName={showWelcome ? 'Welcome' : 'Tabs'}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.surfaceContainerLowest },
         }}
       >
         <Stack.Screen name="Tabs" component={TabLayout} />
+        <Stack.Screen
+          name="Welcome"
+          component={WelcomeScreen}
+          options={{ animation: 'fade', gestureEnabled: false }}
+        />
         <Stack.Screen
           name="Player"
           component={PlayerScreen}

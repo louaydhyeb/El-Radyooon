@@ -7,8 +7,11 @@ import { applyLayoutDirection } from '../i18n/rtl';
 type SettingsState = {
   hideBroken: boolean;
   locale: AppLocale;
+  /** The first-launch tutorial was finished or skipped. */
+  welcomeSeen: boolean;
   setHideBroken: (value: boolean) => void;
   setLocale: (locale: AppLocale) => void;
+  markWelcomeSeen: () => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -16,15 +19,17 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       hideBroken: true,
       locale: detectDeviceLocale(),
+      welcomeSeen: false,
       setHideBroken: (hideBroken) => set({ hideBroken }),
       setLocale: (locale) => {
         applyLayoutDirection(locale);
         set({ locale });
       },
+      markWelcomeSeen: () => set({ welcomeSeen: true }),
     }),
     {
       name: 'wave-settings',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted) => {
         const data = persisted as Partial<SettingsState>;
@@ -32,6 +37,7 @@ export const useSettingsStore = create<SettingsState>()(
         return {
           hideBroken: data.hideBroken ?? true,
           locale,
+          welcomeSeen: data.welcomeSeen ?? false,
         };
       },
       onRehydrateStorage: () => (state) => {

@@ -112,6 +112,13 @@ export function SettingsScreen() {
           <Text style={styles.rowTitle}>{t('settings.version')}</Text>
           <Text style={styles.rowSub}>{t('settings.aboutBody')}</Text>
         </View>
+        <PressableScale style={styles.row} onPress={() => navigation.navigate('Welcome')}>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>{t('settings.tutorial')}</Text>
+            <Text style={styles.rowSub}>{t('settings.tutorialSub')}</Text>
+          </View>
+          <Icon name="explore" size={20} color={colors.primaryFixed} />
+        </PressableScale>
         <PressableScale
           style={styles.row}
           onPress={() => void Linking.openURL('https://api.radio-browser.info/')}

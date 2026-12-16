@@ -34,6 +34,24 @@ export const fr = {
   'home.surprise': 'Surprenez-moi',
   'home.surpriseHint': 'Une radio au hasard, quelque part dans le monde',
   'home.surpriseError': 'Aucune radio trouvée. Réessayez.',
+  'welcome.skip': 'Passer',
+  'welcome.next': 'Suivant',
+  'welcome.step': 'Page {page} sur {count}',
+  'welcome.globeTitle': 'Faites tourner la Terre',
+  'welcome.globeBody':
+    'Arrêtez le globe quelque part : une radio de là-bas démarre. Essayez de le faire tourner.',
+  'welcome.songsTitle': 'Gardez les titres qui vous plaisent',
+  'welcome.songsBody':
+    'Quand la radio annonce un morceau, touchez le signet. Vous pourrez ensuite le chercher sur Spotify ou YouTube.',
+  'welcome.alarmTitle': 'Réveillez-vous en radio',
+  'welcome.alarmBody':
+    'Choisissez l’heure, les jours et la station. Si l’app n’est pas à l’écran, touchez la notification pour lancer la radio.',
+  'welcome.startTitle': 'Prêt à écouter le monde ?',
+  'welcome.startBody':
+    'Plus de 40 000 radios en direct, sans compte et sans pub. Par où commencer ?',
+  'welcome.openGlobe': 'Ouvrir le globe',
+  'welcome.goHome': 'Aller à l’accueil',
+
   'globe.title': 'Le globe en direct',
   'globe.hint': 'Faites tourner la Terre, écoutez le monde',
   'globe.howTo': 'Faites tourner le globe et arrêtez-vous quelque part',
@@ -163,6 +181,8 @@ export const fr = {
   'settings.cancel': 'Annuler',
   'settings.clear': 'Effacer',
   'settings.about': 'À propos',
+  'settings.tutorial': 'Revoir le tutoriel',
+  'settings.tutorialSub': 'Le globe, les titres et les réveils en bref',
   'settings.version': 'El Radyooon 1.3',
   'settings.aboutBody':
     'Radios en direct via Radio Browser. Aucun compte, stockage local uniquement.',
@@ -271,6 +291,24 @@ export const en: Record<keyof typeof fr, string> = {
   'home.surprise': 'Surprise me',
   'home.surpriseHint': 'A random station from somewhere in the world',
   'home.surpriseError': 'No station found. Try again.',
+  'welcome.skip': 'Skip',
+  'welcome.next': 'Next',
+  'welcome.step': 'Page {page} of {count}',
+  'welcome.globeTitle': 'Spin the Earth',
+  'welcome.globeBody':
+    'Stop the globe anywhere and a station from there starts playing. Try giving it a spin.',
+  'welcome.songsTitle': 'Keep the songs you love',
+  'welcome.songsBody':
+    'When a station announces a song, tap the bookmark. You can then look it up on Spotify or YouTube.',
+  'welcome.alarmTitle': 'Wake up to the radio',
+  'welcome.alarmBody':
+    'Pick the time, the days and the station. If the app isn’t on screen, tap the notification to start the radio.',
+  'welcome.startTitle': 'Ready to listen?',
+  'welcome.startBody':
+    'Over 40,000 live stations, no account and no ads. Where do you want to start?',
+  'welcome.openGlobe': 'Open the globe',
+  'welcome.goHome': 'Go to Home',
+
   'globe.title': 'The living globe',
   'globe.hint': 'Spin the Earth, hear the world',
   'globe.howTo': 'Spin the globe and stop anywhere',
@@ -400,6 +438,8 @@ export const en: Record<keyof typeof fr, string> = {
   'settings.cancel': 'Cancel',
   'settings.clear': 'Clear',
   'settings.about': 'About',
+  'settings.tutorial': 'See the tutorial again',
+  'settings.tutorialSub': 'The globe, songs and alarms in brief',
   'settings.version': 'El Radyooon 1.3',
   'settings.aboutBody': 'Live radio via Radio Browser. No account, local storage only.',
 
@@ -507,6 +547,22 @@ export const ar: Record<keyof typeof fr, string> = {
   'home.surprise': 'فاجئني',
   'home.surpriseHint': 'محطة عشوائية من مكان ما في العالم',
   'home.surpriseError': 'لم يتم العثور على محطة. حاول مجدداً.',
+  'welcome.skip': 'تخطٍّ',
+  'welcome.next': 'التالي',
+  'welcome.step': 'الصفحة {page} من {count}',
+  'welcome.globeTitle': 'أدِر الأرض',
+  'welcome.globeBody': 'أوقف الكرة في أي مكان لتبدأ محطة من هناك. جرّب تدويرها الآن.',
+  'welcome.songsTitle': 'احتفظ بالأغاني التي تعجبك',
+  'welcome.songsBody':
+    'عندما تعلن المحطة عن أغنية، المس علامة الحفظ. يمكنك بعدها البحث عنها في Spotify أو YouTube.',
+  'welcome.alarmTitle': 'استيقظ على الراديو',
+  'welcome.alarmBody':
+    'اختر الوقت والأيام والمحطة. إذا لم يكن التطبيق ظاهرًا على الشاشة، المس الإشعار لتشغيل الراديو.',
+  'welcome.startTitle': 'جاهز للاستماع؟',
+  'welcome.startBody': 'أكثر من ٤٠ ألف محطة مباشرة، بدون حساب وبدون إعلانات. من أين تريد أن تبدأ؟',
+  'welcome.openGlobe': 'افتح الكرة الأرضية',
+  'welcome.goHome': 'إلى الرئيسية',
+
   'globe.title': 'الكرة الأرضية الحية',
   'globe.hint': 'أدر الأرض واستمع إلى العالم',
   'globe.howTo': 'أدر الكرة الأرضية وتوقف في أي مكان',
@@ -635,6 +691,8 @@ export const ar: Record<keyof typeof fr, string> = {
   'settings.cancel': 'إلغاء',
   'settings.clear': 'مسح',
   'settings.about': 'حول',
+  'settings.tutorial': 'إعادة عرض الجولة',
+  'settings.tutorialSub': 'الكرة الأرضية والأغاني والمنبّهات باختصار',
   'settings.version': 'El Radyooon 1.3',
   'settings.aboutBody': 'إذاعات مباشرة عبر Radio Browser. بدون حساب، تخزين محلي فقط.',
 
