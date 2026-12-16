@@ -24,6 +24,15 @@ import { afterSheetCloses } from '../utils/sheet';
 import { SLEEP_TIMER_OPTIONS } from '../utils/constants';
 import { useT } from '../i18n';
 
+const MAX_ART = 232;
+const MIN_ART = 96;
+/** How far the halo reaches beyond the artwork, on each side, at the top of its pulse. */
+const HALO = 12;
+const ART_GAP = 24;
+const LONG_NAME = 34;
+/** Below this there is only room for the artwork and the station's name. */
+const COMPACT_HERO = 380;
+
 export function PlayerScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -52,6 +61,16 @@ export function PlayerScreen() {
   const [listOpen, setListOpen] = useState(false);
   const glowPulse = useMemo(() => new Animated.Value(0), []);
   const liveGlow = useRef(false);
+  const [heroHeight, setHeroHeight] = useState(0);
+  const [infoHeight, setInfoHeight] = useState(0);
+  const compact = heroHeight > 0 && heroHeight < COMPACT_HERO;
+  // The artwork takes whatever height the text leaves, so nothing is cut off on short screens.
+  const art =
+    heroHeight && infoHeight
+      ? Math.round(
+          Math.min(MAX_ART, Math.max(MIN_ART, heroHeight - infoHeight - ART_GAP - HALO * 2)),
+        )
+      : MAX_ART;
   const t = useT();
 
   useEffect(() => {
@@ -193,13 +212,18 @@ export function PlayerScreen() {
         </View>
       </View>
 
-      <View style={styles.heroBlock}>
-        <View style={styles.artWrap}>
+      <View
+        style={styles.heroBlock}
+        onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}
+      >
+        <View style={[styles.artWrap, { width: art, height: art }]}>
           <Animated.View
             pointerEvents="none"
             style={[
               styles.artHalo,
               {
+                width: art + 16,
+                height: art + 16,
                 opacity: glowPulse.interpolate({
                   inputRange: [0, 1],
                   outputRange: [0.12, 0.22],
@@ -215,10 +239,13 @@ export function PlayerScreen() {
               },
             ]}
           />
-          <View pointerEvents="none" style={styles.artGlow} />
-          <View style={styles.artShadow}>
-            <View style={styles.artFrame}>
-              <StationArtwork station={station} size={232} rounded={24} fallbackIcon />
+          <View
+            pointerEvents="none"
+            style={[styles.artGlow, { width: art - 16, height: art - 16 }]}
+          />
+          <View style={[styles.artShadow, { width: art, height: art }]}>
+            <View style={[styles.artFrame, { width: art, height: art }]}>
+              <StationArtwork station={station} size={art} rounded={24} fallbackIcon />
               <View style={styles.stamp}>
                 <Icon name="graphic-eq" size={12} color={colors.primaryFixed} />
                 <Text style={styles.stampText}>{station.name.slice(0, 6).toUpperCase()}</Text>
@@ -232,62 +259,79 @@ export function PlayerScreen() {
           </View>
         </View>
 
-        <View style={styles.livePill}>
-          <LiveDot size={8} />
-          <Text style={styles.liveText}>
-            {isBuffering ? t('player.connecting') : t('player.live')}
+        <View
+          style={styles.info}
+          onLayout={(event) => setInfoHeight(event.nativeEvent.layout.height)}
+        >
+          <View style={styles.livePill}>
+            <LiveDot size={8} />
+            <Text style={styles.liveText}>
+              {isBuffering ? t('player.connecting') : t('player.live')}
+            </Text>
+          </View>
+          <Text style={styles.tech} numberOfLines={1}>
+            {formatCodec(station.codec)} • {formatBitrate(station.bitrate)} • STÉRÉO • ID{' '}
+            {station.stationuuid.slice(0, 4)}
           </Text>
-        </View>
-        <Text style={styles.tech} numberOfLines={1}>
-          {formatCodec(station.codec)} • {formatBitrate(station.bitrate)} • STÉRÉO • ID{' '}
-          {station.stationuuid.slice(0, 4)}
-        </Text>
-        <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>
-          {station.name}
-        </Text>
-        <View style={styles.subRow}>
-          <Text style={styles.sub} numberOfLines={1}>
-            {error
-              ? error === 'unavailable'
-                ? t('errors.unavailable')
-                : error === 'playFailed'
-                  ? t('errors.playFailed')
-                  : error
-              : (formatNowPlaying(nowPlaying) ??
-                `${station.tags.slice(0, 2).join(' & ') || t('player.continuous')} • ${stationLocation(station)}`)}
+          <Text
+            style={[styles.name, station.name.length > LONG_NAME && styles.nameLong]}
+            numberOfLines={2}
+          >
+            {station.name}
           </Text>
-          {nowPlaying && !error ? (
-            <PressableScale
-              accessibilityLabel={t(songSaved ? 'songs.unsave' : 'songs.save')}
-              hitSlop={8}
-              onPress={() =>
-                toggleLiked({
-                  ...nowPlaying,
-                  stationUuid: station.stationuuid,
-                  stationName: station.name,
-                })
-              }
-              style={styles.saveSong}
-            >
-              <Icon
-                name={songSaved ? 'bookmark' : 'bookmark-border'}
-                size={20}
-                color={songSaved ? colors.primaryFixed : colors.onSurfaceVariant}
-              />
-            </PressableScale>
-          ) : null}
-        </View>
-        <View style={styles.tags}>
-          {tags.map((item) => (
-            <View key={item} style={styles.tag}>
-              <Text style={styles.tagText} numberOfLines={1}>
-                {item}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <View style={styles.wave}>
-          <Equalizer bars={12} height={28} playing={isPlaying || isBuffering} variant="player" />
+          <View style={styles.subRow}>
+            <Text style={styles.sub} numberOfLines={1}>
+              {error
+                ? error === 'unavailable'
+                  ? t('errors.unavailable')
+                  : error === 'playFailed'
+                    ? t('errors.playFailed')
+                    : error
+                : (formatNowPlaying(nowPlaying) ??
+                  `${station.tags.slice(0, 2).join(' & ') || t('player.continuous')} • ${stationLocation(station)}`)}
+            </Text>
+            {nowPlaying && !error ? (
+              <PressableScale
+                accessibilityLabel={t(songSaved ? 'songs.unsave' : 'songs.save')}
+                hitSlop={8}
+                onPress={() =>
+                  toggleLiked({
+                    ...nowPlaying,
+                    stationUuid: station.stationuuid,
+                    stationName: station.name,
+                  })
+                }
+                style={styles.saveSong}
+              >
+                <Icon
+                  name={songSaved ? 'bookmark' : 'bookmark-border'}
+                  size={20}
+                  color={songSaved ? colors.primaryFixed : colors.onSurfaceVariant}
+                />
+              </PressableScale>
+            ) : null}
+          </View>
+          {compact ? null : (
+            <>
+              <View style={styles.tags}>
+                {tags.map((item) => (
+                  <View key={item} style={styles.tag}>
+                    <Text style={styles.tagText} numberOfLines={1}>
+                      {item}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.wave}>
+                <Equalizer
+                  bars={12}
+                  height={28}
+                  playing={isPlaying || isBuffering}
+                  variant="player"
+                />
+              </View>
+            </>
+          )}
         </View>
       </View>
 
@@ -461,37 +505,27 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   artWrap: {
-    width: 232,
-    height: 232,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
+    marginBottom: ART_GAP,
   },
   artHalo: {
     position: 'absolute',
-    width: 248,
-    height: 248,
     borderRadius: 28,
     backgroundColor: colors.primaryFixed,
   },
   artGlow: {
     position: 'absolute',
-    width: 216,
-    height: 216,
     borderRadius: 22,
     backgroundColor: colors.primaryFixed,
     ...shadows.jacketGlow,
   },
   artShadow: {
-    width: 232,
-    height: 232,
     borderRadius: 24,
     backgroundColor: colors.surfaceContainerLow,
     ...shadows.jacket,
   },
   artFrame: {
-    width: 232,
-    height: 232,
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
@@ -535,6 +569,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     color: colors.primaryFixed,
   },
+  info: {
+    width: '100%',
+    alignItems: 'center',
+  },
   livePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -571,6 +609,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     width: '100%',
     flexShrink: 1,
+  },
+  nameLong: {
+    fontSize: 21,
+    lineHeight: 26,
   },
   sub: {
     fontFamily: fonts.hanken.regular,
