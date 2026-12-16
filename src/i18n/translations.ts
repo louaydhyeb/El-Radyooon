@@ -151,7 +151,7 @@ export const fr = {
   'settings.cancel': 'Annuler',
   'settings.clear': 'Effacer',
   'settings.about': 'À propos',
-  'settings.version': 'El Radyooon 1.1',
+  'settings.version': 'El Radyooon 1.2',
   'settings.aboutBody':
     'Radios en direct via Radio Browser. Aucun compte, stockage local uniquement.',
 
@@ -376,7 +376,7 @@ export const en: Record<keyof typeof fr, string> = {
   'settings.cancel': 'Cancel',
   'settings.clear': 'Clear',
   'settings.about': 'About',
-  'settings.version': 'El Radyooon 1.1',
+  'settings.version': 'El Radyooon 1.2',
   'settings.aboutBody': 'Live radio via Radio Browser. No account, local storage only.',
 
   'alarm.title': 'Alarm',
@@ -599,7 +599,7 @@ export const ar: Record<keyof typeof fr, string> = {
   'settings.cancel': 'إلغاء',
   'settings.clear': 'مسح',
   'settings.about': 'حول',
-  'settings.version': 'El Radyooon 1.1',
+  'settings.version': 'El Radyooon 1.2',
   'settings.aboutBody': 'إذاعات مباشرة عبر Radio Browser. بدون حساب، تخزين محلي فقط.',
 
   'alarm.title': 'المنبّه',
