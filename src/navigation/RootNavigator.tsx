@@ -10,6 +10,7 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
+import { SongsScreen } from '../screens/SongsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import type { FavoritesStackParamList, RootStackParamList, TabParamList } from './types';
 import { colors } from '../theme/tokens';
@@ -99,6 +100,7 @@ export function RootNavigator() {
           options={{ animation: 'slide_from_bottom', presentation: 'fullScreenModal' }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="Songs" component={SongsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

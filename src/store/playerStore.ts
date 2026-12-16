@@ -8,6 +8,7 @@ import type { RadioStation } from '../types/radio';
 import { streamUrl } from '../utils/station';
 import { useFavoritesStore } from './favoritesStore';
 import { useRecentsStore } from './recentsStore';
+import { useSongsStore } from './songsStore';
 
 type PlaySource = 'user' | 'auto';
 
@@ -170,6 +171,11 @@ export const usePlayerStore = create<PlayerState>()(
           return;
         }
         set({ nowPlaying: result });
+        useSongsStore.getState().recordSong({
+          ...result,
+          stationUuid: station.stationuuid,
+          stationName: station.name,
+        });
         audioService.updateNowPlaying(lockScreenFor(station, result));
       };
 

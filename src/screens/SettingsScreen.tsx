@@ -13,6 +13,7 @@ import { formatClock, nextAlarmDate, useAlarmStore } from '../store/alarmStore';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { useRecentsStore } from '../store/recentsStore';
+import { useSongsStore } from '../store/songsStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { colors, fonts, radii } from '../theme/tokens';
 
@@ -40,7 +41,10 @@ export function SettingsScreen() {
   const setHideBroken = useSettingsStore((s) => s.setHideBroken);
   const locale = useSettingsStore((s) => s.locale);
   const setLocale = useSettingsStore((s) => s.setLocale);
-  const clearRecents = useRecentsStore((s) => s.clearRecents);
+  const clearHistory = () => {
+    useRecentsStore.getState().clearRecents();
+    useSongsStore.getState().clearHistory();
+  };
   const alarmEnabled = useAlarmStore((s) => s.enabled);
   const alarmHour = useAlarmStore((s) => s.hour);
   const alarmMinute = useAlarmStore((s) => s.minute);
@@ -171,7 +175,7 @@ export function SettingsScreen() {
           onPress={() =>
             Alert.alert(t('settings.clearHistoryAlertTitle'), t('settings.clearHistoryAlertBody'), [
               { text: t('settings.cancel'), style: 'cancel' },
-              { text: t('settings.clear'), style: 'destructive', onPress: clearRecents },
+              { text: t('settings.clear'), style: 'destructive', onPress: clearHistory },
             ])
           }
         >

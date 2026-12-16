@@ -25,7 +25,9 @@ export function FilterSheet({ visible, title, options, selectedId, onSelect, onC
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.title} numberOfLines={2}>
+              {title}
+            </Text>
             <PressableScale onPress={onClose} style={styles.close}>
               <Icon name="close" size={18} color={colors.onSurfaceVariant} />
             </PressableScale>
@@ -90,6 +92,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
+    flex: 1,
+    minWidth: 0,
+    marginEnd: 12,
     fontFamily: fonts.outfit.semibold,
     fontSize: 20,
     color: colors.onSurface,

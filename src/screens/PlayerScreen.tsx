@@ -13,6 +13,7 @@ import { SimilarStationsSheet } from '../components/SimilarStationsSheet';
 import { AddToListSheet } from '../components/StationListSheets';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
+import { songKey, useSongsStore } from '../store/songsStore';
 import { audioService } from '../services/audioService';
 import { colors, fonts, shadows } from '../theme/tokens';
 import { formatNowPlaying } from '../services/icy';
@@ -38,6 +39,10 @@ export function PlayerScreen() {
     station ? s.isFavorite(station.stationuuid) : false,
   );
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
+  const songSaved = useSongsStore((s) =>
+    nowPlaying ? s.liked.some((item) => songKey(item) === songKey(nowPlaying)) : false,
+  );
+  const toggleLiked = useSongsStore((s) => s.toggleLiked);
   const [sleepOpen, setSleepOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [similarOpen, setSimilarOpen] = useState(false);
@@ -237,16 +242,38 @@ export function PlayerScreen() {
         <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72}>
           {station.name}
         </Text>
-        <Text style={styles.sub} numberOfLines={1}>
-          {error
-            ? error === 'unavailable'
-              ? t('errors.unavailable')
-              : error === 'playFailed'
-                ? t('errors.playFailed')
-                : error
-            : (formatNowPlaying(nowPlaying) ??
-              `${station.tags.slice(0, 2).join(' & ') || t('player.continuous')} • ${stationLocation(station)}`)}
-        </Text>
+        <View style={styles.subRow}>
+          <Text style={styles.sub} numberOfLines={1}>
+            {error
+              ? error === 'unavailable'
+                ? t('errors.unavailable')
+                : error === 'playFailed'
+                  ? t('errors.playFailed')
+                  : error
+              : (formatNowPlaying(nowPlaying) ??
+                `${station.tags.slice(0, 2).join(' & ') || t('player.continuous')} • ${stationLocation(station)}`)}
+          </Text>
+          {nowPlaying && !error ? (
+            <PressableScale
+              accessibilityLabel={t(songSaved ? 'songs.unsave' : 'songs.save')}
+              hitSlop={8}
+              onPress={() =>
+                toggleLiked({
+                  ...nowPlaying,
+                  stationUuid: station.stationuuid,
+                  stationName: station.name,
+                })
+              }
+              style={styles.saveSong}
+            >
+              <Icon
+                name={songSaved ? 'bookmark' : 'bookmark-border'}
+                size={20}
+                color={songSaved ? colors.primaryFixed : colors.onSurfaceVariant}
+              />
+            </PressableScale>
+          ) : null}
+        </View>
         <View style={styles.tags}>
           {tags.map((item) => (
             <View key={item} style={styles.tag}>
@@ -533,8 +560,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(196,201,175,0.9)',
     textAlign: 'center',
-    marginTop: 4,
+    flexShrink: 1,
+  },
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 32,
+    maxWidth: '100%',
     paddingHorizontal: 12,
+  },
+  saveSong: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: {
     flex: 1,

@@ -15,4 +15,5 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Player: undefined;
   Settings: undefined;
+  Songs: undefined;
 };

@@ -14,9 +14,10 @@ import { AddToListSheet } from '../components/StationListSheets';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { listCountKey, useListsStore } from '../store/listsStore';
 import { usePlayerStore } from '../store/playerStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { colors, fonts, radii } from '../theme/tokens';
 import { FAVORITE_SORT_OPTIONS } from '../utils/constants';
-import { useT } from '../i18n';
+import { layoutDirection, useT } from '../i18n';
 import type {
   FavoritesStackParamList,
   RootStackParamList,
@@ -34,6 +35,7 @@ type Nav = CompositeNavigationProp<
 
 export function FavoritesScreen() {
   const navigation = useNavigation<Nav>();
+  const locale = useSettingsStore((s) => s.locale);
   const favoriteStations = useFavoritesStore((s) => s.stations);
   const sort = useFavoritesStore((s) => s.sort);
   const stations = useMemo(() => {
@@ -130,6 +132,25 @@ export function FavoritesScreen() {
           <Icon name="storage" size={18} color={colors.white60} />
         </View>
       </View>
+
+      <PressableScale
+        scale={0.98}
+        onPress={() => navigation.navigate('Songs')}
+        style={styles.songsRow}
+      >
+        <Icon name="music-note" size={20} color={colors.primaryFixed} />
+        <View style={styles.songsText}>
+          <Text style={styles.songsTitle}>{t('songs.title')}</Text>
+          <Text style={styles.songsHint} numberOfLines={1}>
+            {t('songs.rowHint')}
+          </Text>
+        </View>
+        <Icon
+          name={layoutDirection(locale) === 'rtl' ? 'chevron-left' : 'chevron-right'}
+          size={20}
+          color={colors.onSurfaceVariant}
+        />
+      </PressableScale>
 
       {listsHydrated ? (
         <View style={styles.listsBlock}>
@@ -245,6 +266,35 @@ const styles = StyleSheet.create({
     borderColor: colors.white05,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  songsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: colors.white06,
+  },
+  songsText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  songsTitle: {
+    fontFamily: fonts.outfit.semibold,
+    fontSize: 15,
+    color: colors.onSurface,
+    textAlign: 'left',
+  },
+  songsHint: {
+    fontFamily: fonts.hanken.regular,
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+    textAlign: 'left',
   },
   titleBlock: {
     paddingHorizontal: 20,
