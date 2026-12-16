@@ -48,3 +48,7 @@ yarn-error.*
 
 # local design source (not published)
 Design.html
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
