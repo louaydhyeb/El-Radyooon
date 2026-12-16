@@ -15,6 +15,7 @@ import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { SongsScreen } from '../screens/SongsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { TunerScreen } from '../screens/TunerScreen';
 import { WelcomeScreen } from '../screens/WelcomeScreen';
 import type { FavoritesStackParamList, RootStackParamList, TabParamList } from './types';
 import { colors } from '../theme/tokens';
@@ -118,6 +119,11 @@ export function RootNavigator({ showWelcome }: Props) {
         <Stack.Screen
           name="Globe"
           component={GlobeScreen}
+          options={{ animation: 'fade', gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="Tuner"
+          component={TunerScreen}
           options={{ animation: 'fade', gestureEnabled: false }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />

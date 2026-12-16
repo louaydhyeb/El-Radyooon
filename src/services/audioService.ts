@@ -23,7 +23,10 @@ class AudioService {
   private subscription: { remove: () => void } | null = null;
   private sampleSubscription: { remove: () => void } | null = null;
   private loadToken = 0;
-  private configured = false;
+  private configuring: Promise<void> | null = null;
+  private noise: AudioPlayer | null = null;
+  private noiseLevel = 0;
+  private noiseOn = false;
   private samplingReady = false;
   private samplingDenied = false;
   private samplingLock = false;
@@ -95,10 +98,15 @@ class AudioService {
     return player;
   }
 
-  private async configureMode() {
-    if (this.configured) {
-      return;
-    }
+  private configureMode(): Promise<void> {
+    this.configuring ??= this.applyMode().catch((error: unknown) => {
+      this.configuring = null;
+      throw error;
+    });
+    return this.configuring;
+  }
+
+  private async applyMode() {
     await setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
@@ -112,7 +120,6 @@ class AudioService {
         // Native permission prompt is unavailable in some runtimes.
       }
     }
-    this.configured = true;
   }
 
   private applyLockScreen(player: AudioPlayer, metadata?: AudioMetadata) {
@@ -199,6 +206,55 @@ class AudioService {
     if (this.player) {
       this.player.volume = Math.min(1, Math.max(0, volume));
     }
+  }
+
+  /**
+   * The tuner's static, 0–1. It plays in its own player, over the radio and without its lock-screen
+   * controls.
+   */
+  setNoise(level: number) {
+    this.noiseLevel = Math.min(1, Math.max(0, level));
+    if (this.noiseLevel === 0) {
+      if (this.noiseOn) {
+        this.noiseOn = false;
+        this.noise?.pause();
+      }
+    } else if (this.noiseOn) {
+      if (this.noise) {
+        this.noise.volume = this.noiseLevel;
+      }
+    } else {
+      this.noiseOn = true;
+      void this.startNoise();
+    }
+  }
+
+  private async startNoise() {
+    try {
+      await this.configureMode();
+    } catch {
+      this.noiseOn = false;
+      return;
+    }
+    // Turned off again while the audio was being set up.
+    if (!this.noiseOn) {
+      return;
+    }
+    if (!this.noise) {
+      this.noise = createAudioPlayer(require('../../assets/tuner/static.wav'), {
+        updateInterval: 5000,
+        keepAudioSessionActive: true,
+      });
+      this.noise.loop = true;
+    }
+    this.noise.volume = this.noiseLevel;
+    this.noise.play();
+  }
+
+  releaseNoise() {
+    this.setNoise(0);
+    this.noise?.remove();
+    this.noise = null;
   }
 
   async unload() {

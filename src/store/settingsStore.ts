@@ -14,10 +14,13 @@ type SettingsState = {
   /** The first-launch tutorial was finished or skipped. */
   welcomeSeen: boolean;
   tripMinutes: TripMinutes;
+  /** Static between stations on the tuner. */
+  tunerStatic: boolean;
   setHideBroken: (value: boolean) => void;
   setLocale: (locale: AppLocale) => void;
   markWelcomeSeen: () => void;
   setTripMinutes: (minutes: TripMinutes) => void;
+  setTunerStatic: (value: boolean) => void;
 };
 
 export const useSettingsStore = create<SettingsState>()(
@@ -27,6 +30,7 @@ export const useSettingsStore = create<SettingsState>()(
       locale: detectDeviceLocale(),
       welcomeSeen: false,
       tripMinutes: 3,
+      tunerStatic: true,
       setHideBroken: (hideBroken) => set({ hideBroken }),
       setLocale: (locale) => {
         applyLayoutDirection(locale);
@@ -34,10 +38,11 @@ export const useSettingsStore = create<SettingsState>()(
       },
       markWelcomeSeen: () => set({ welcomeSeen: true }),
       setTripMinutes: (tripMinutes) => set({ tripMinutes }),
+      setTunerStatic: (tunerStatic) => set({ tunerStatic }),
     }),
     {
       name: 'wave-settings',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted) => {
         const data = persisted as Partial<SettingsState>;
@@ -47,6 +52,7 @@ export const useSettingsStore = create<SettingsState>()(
           locale,
           welcomeSeen: data.welcomeSeen ?? false,
           tripMinutes: data.tripMinutes ?? 3,
+          tunerStatic: data.tunerStatic ?? true,
         };
       },
       onRehydrateStorage: () => (state) => {

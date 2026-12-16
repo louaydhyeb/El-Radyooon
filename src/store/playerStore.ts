@@ -160,6 +160,11 @@ function pickFallbackStation(current: RadioStation, queue: RadioStation[]): Radi
   return null;
 }
 
+/** The volume the user chose, also while a fade changes the actual one. */
+export function userVolume(): number {
+  return fadeTarget ?? usePlayerStore.getState().volume;
+}
+
 function delay(ms: number) {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, ms);

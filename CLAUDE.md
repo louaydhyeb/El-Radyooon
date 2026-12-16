@@ -85,6 +85,15 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - `fadeOut()` leaves the volume at zero for the next `playWithFadeIn()`. If nothing follows, call `undoFadeOut()`.
 - `visit` in `GlobeScreen` is a token like the ones in `playerStore`: touching the globe or leaving invalidates a pending start.
 
+### Tuner
+
+`TunerScreen` puts up to 24 stations of a "band" (`src/services/tunerBands.ts`) on an FM scale, with static between them. The logic is in `src/components/tuner/useTuner.ts`.
+
+- `src/utils/dial.ts` places a station at the frequency in its name when it has one ("Mosaïque 94.9"). Other frequencies are made up, but stay the same for a given list.
+- It plays with `source: 'browse'`, like the globe.
+- The static is a second player inside `audioService` (`setNoise`), mixed over the radio. Its level follows an animation, so it must be stopped explicitly when the app goes off screen or the screen closes: late animation callbacks can otherwise start it again.
+- `node scripts/build-tuner-static.mjs` regenerates `assets/tuner/static.wav`.
+
 ### i18n
 
 - All UI text goes through `src/i18n/translations.ts`. `fr` is the source dictionary and fallback; `en` and `ar` are typed against its keys, so a new key must be added to all three or typecheck fails.

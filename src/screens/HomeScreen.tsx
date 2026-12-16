@@ -207,6 +207,23 @@ export function HomeScreen() {
         </PressableScale>
 
         <PressableScale
+          onPress={() => navigation.navigate('Tuner')}
+          scale={0.98}
+          accessibilityRole="button"
+          style={styles.surprise}
+        >
+          <View style={styles.surpriseIcon}>
+            <Icon name="radio" size={21} color={colors.onPrimaryFixed} />
+          </View>
+          <View style={styles.surpriseText}>
+            <Text style={styles.surpriseTitle}>{t('tuner.title')}</Text>
+            <Text style={styles.surpriseHint} numberOfLines={1}>
+              {t('tuner.hint')}
+            </Text>
+          </View>
+        </PressableScale>
+
+        <PressableScale
           onPress={() => void surpriseMe()}
           disabled={surprising}
           scale={0.98}

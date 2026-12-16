@@ -7,6 +7,7 @@ Mobile app built with **Expo / React Native** (Android, iOS).
 ## Features
 
 - Home: trending stations, genres, recently played
+- Tuner: turn an FM-style dial through the static until a station locks in
 - Explore: search, country, tags, codecs, hide offline streams
 - Player: live playback, volume, sleep timer, share
 - Local favorites (sort, export) — nothing is uploaded to your own server
