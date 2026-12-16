@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../components/BottomNav';
 import { MiniPlayer } from '../components/MiniPlayer';
+import { UpdateCard } from '../components/UpdateCard';
 import { AlarmsScreen } from '../screens/AlarmsScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
@@ -81,6 +82,7 @@ function TabLayout() {
           }}
         />
       ) : null}
+      <UpdateCard aboveMiniPlayer={hasStation} />
     </View>
   );
 }

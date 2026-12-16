@@ -54,6 +54,13 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 `App.tsx` keeps the splash screen until fonts and `settingsStore` are loaded (1.5s at most), then opens `WelcomeScreen` if `welcomeSeen` is false, otherwise `Tabs`. `welcomeSeen` is set on skipping or finishing, not on opening. Settings opens the same screen again, so it must handle both having and not having a screen to go back to.
 
+### In-app updates
+
+`startAppUpdates()` (`src/services/appUpdate.ts`) offers Google Play's flexible update panel through the local `modules/app-update/` module, and `UpdateCard` asks to restart once the download ends.
+
+- It only works in an app installed by the Play Store; elsewhere `check()` rejects and nothing is shown. Test with Play Console's internal app sharing, or by having `createManager()` return Google's `FakeAppUpdateManager`.
+- The panel is only offered over `Tabs`, never while an alarm rings. A refused version isn't offered again for 7 days, but stays available in Settings.
+
 ### Stores
 
 - Import `create` from `src/store/create.ts`, **not** from `zustand`. It wraps `createWithEqualityFn` to avoid infinite re-renders under React 19.
