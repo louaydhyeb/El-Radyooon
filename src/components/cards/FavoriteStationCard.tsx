@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useT } from '../../i18n';
 import { colors, fonts, radii } from '../../theme/tokens';
 import type { RadioStation } from '../../types/radio';
 import { countryFlag, formatBitrateCodec, stationLocation } from '../../utils/station';
 import { Equalizer } from '../Equalizer';
-import { Icon } from '../Icon';
+import { Icon, type IconName } from '../Icon';
 import { LiveDot } from '../LiveDot';
 import { PressableScale } from '../PressableScale';
 import { StationArtwork } from '../StationArtwork';
@@ -13,9 +14,24 @@ type Props = {
   isPlaying: boolean;
   onOpen: () => void;
   onRemove: () => void;
+  removeIcon?: IconName;
+  removeLabel?: string;
+  listed?: boolean;
+  onAddToList?: () => void;
 };
 
-export function FavoriteStationCard({ station, isPlaying, onOpen, onRemove }: Props) {
+export function FavoriteStationCard({
+  station,
+  isPlaying,
+  onOpen,
+  onRemove,
+  removeIcon = 'favorite',
+  removeLabel,
+  listed = false,
+  onAddToList,
+}: Props) {
+  const t = useT();
+
   return (
     <PressableScale onPress={onOpen} scale={0.98} style={[styles.card, isPlaying && styles.active]}>
       {isPlaying ? <View style={styles.glow} /> : null}
@@ -37,7 +53,9 @@ export function FavoriteStationCard({ station, isPlaying, onOpen, onRemove }: Pr
               {isPlaying ? <Equalizer playing height={12} bars={4} /> : null}
             </View>
             <Text style={[styles.line, isPlaying && styles.playingLine]} numberOfLines={1}>
-              {isPlaying ? 'Écoute en cours' : station.tags[0] || 'Station favorite'}
+              {isPlaying
+                ? t('favorites.nowPlaying')
+                : station.tags[0] || t('favorites.favoriteStation')}
             </Text>
             <Text style={styles.meta} numberOfLines={1}>
               {stationLocation(station)} {countryFlag(station.countrycode)} •{' '}
@@ -45,13 +63,32 @@ export function FavoriteStationCard({ station, isPlaying, onOpen, onRemove }: Pr
             </Text>
           </View>
         </View>
-        <PressableScale
-          onPress={onRemove}
-          accessibilityLabel="Retirer des favoris"
-          style={styles.heart}
-        >
-          <Icon name="favorite" size={22} color={colors.primaryFixed} />
-        </PressableScale>
+        <View style={styles.actions}>
+          {onAddToList ? (
+            <PressableScale
+              onPress={onAddToList}
+              accessibilityLabel={t('a11y.addToList')}
+              style={styles.heart}
+            >
+              <Icon
+                name="playlist-add"
+                size={22}
+                color={listed ? colors.primaryFixed : colors.onSurfaceVariant}
+              />
+            </PressableScale>
+          ) : null}
+          <PressableScale
+            onPress={onRemove}
+            accessibilityLabel={removeLabel ?? t('favorites.remove')}
+            style={styles.heart}
+          >
+            <Icon
+              name={removeIcon}
+              size={22}
+              color={removeIcon === 'favorite' ? colors.primaryFixed : colors.onSurfaceVariant}
+            />
+          </PressableScale>
+        </View>
       </View>
     </PressableScale>
   );
@@ -124,6 +161,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.onSurfaceVariant,
     marginTop: 2,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   heart: {
     padding: 10,

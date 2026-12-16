@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { CompositeNavigationProp } from '@react-navigation/native';
@@ -8,17 +8,28 @@ import { AppHeader } from '../components/AppHeader';
 import { FavoriteStationCard } from '../components/cards/FavoriteStationCard';
 import { EmptyState } from '../components/Feedback';
 import { Icon } from '../components/Icon';
+import { NameSheet } from '../components/NameSheet';
 import { PressableScale } from '../components/PressableScale';
+import { AddToListSheet } from '../components/StationListSheets';
 import { useFavoritesStore } from '../store/favoritesStore';
+import { listCountKey, useListsStore } from '../store/listsStore';
 import { usePlayerStore } from '../store/playerStore';
-import { colors, fonts } from '../theme/tokens';
+import { colors, fonts, radii } from '../theme/tokens';
 import { FAVORITE_SORT_OPTIONS } from '../utils/constants';
 import { useT } from '../i18n';
-import type { RootStackParamList, TabParamList } from '../navigation/types';
+import type {
+  FavoritesStackParamList,
+  RootStackParamList,
+  TabParamList,
+} from '../navigation/types';
+import type { RadioStation } from '../types/radio';
 
 type Nav = CompositeNavigationProp<
-  BottomTabNavigationProp<TabParamList, 'Favoris'>,
-  NativeStackNavigationProp<RootStackParamList>
+  NativeStackNavigationProp<FavoritesStackParamList, 'FavoritesHome'>,
+  CompositeNavigationProp<
+    BottomTabNavigationProp<TabParamList>,
+    NativeStackNavigationProp<RootStackParamList>
+  >
 >;
 
 export function FavoritesScreen() {
@@ -42,6 +53,20 @@ export function FavoritesScreen() {
   const current = usePlayerStore((s) => s.currentStation);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const playStation = usePlayerStore((s) => s.playStation);
+  const listsHydrated = useListsStore((s) => s.hydrated);
+  const lists = useListsStore((s) => s.lists);
+  const createList = useListsStore((s) => s.createList);
+  const listedIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const list of lists) {
+      for (const station of list.stations) {
+        ids.add(station.stationuuid);
+      }
+    }
+    return ids;
+  }, [lists]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [listTarget, setListTarget] = useState<RadioStation | null>(null);
   const t = useT();
 
   const cycleSort = () => {
@@ -106,6 +131,49 @@ export function FavoritesScreen() {
         </View>
       </View>
 
+      {listsHydrated ? (
+        <View style={styles.listsBlock}>
+          <View style={styles.listsHeader}>
+            <Text style={styles.listsTitle}>{t('lists.title')}</Text>
+            <PressableScale
+              accessibilityLabel={t('a11y.createList')}
+              onPress={() => setCreateOpen(true)}
+              style={styles.addList}
+            >
+              <Icon name="add" size={18} color={colors.onPrimaryFixed} />
+            </PressableScale>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.listsRow}
+          >
+            {lists.length === 0 ? (
+              <PressableScale onPress={() => setCreateOpen(true)} style={styles.listCardEmpty}>
+                <Icon name="playlist-add" size={20} color={colors.primaryFixed} />
+                <Text style={styles.listCardEmptyText}>{t('lists.emptyChip')}</Text>
+              </PressableScale>
+            ) : (
+              lists.map((list) => (
+                <PressableScale
+                  key={list.id}
+                  onPress={() => navigation.navigate('ListDetail', { listId: list.id })}
+                  style={styles.listCard}
+                >
+                  <Icon name="queue-music" size={18} color={colors.primaryFixed} />
+                  <Text style={styles.listCardName} numberOfLines={1}>
+                    {list.name}
+                  </Text>
+                  <Text style={styles.listCardCount}>
+                    {t(listCountKey(list.stations.length), { count: list.stations.length })}
+                  </Text>
+                </PressableScale>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      ) : null}
+
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         {stations.length === 0 ? (
           <EmptyState
@@ -124,6 +192,8 @@ export function FavoritesScreen() {
                 navigation.navigate('Player');
               }}
               onRemove={() => removeFavorite(station.stationuuid)}
+              listed={listedIds.has(station.stationuuid)}
+              onAddToList={() => setListTarget(station)}
             />
           ))
         )}
@@ -134,6 +204,25 @@ export function FavoritesScreen() {
           </View>
         ) : null}
       </ScrollView>
+      {createOpen ? (
+        <NameSheet
+          visible
+          title={t('lists.createTitle')}
+          placeholder={t('lists.namePlaceholder')}
+          confirmLabel={t('lists.save')}
+          cancelLabel={t('settings.cancel')}
+          onSubmit={(name) => {
+            const id = createList(name);
+            if (id) {
+              navigation.navigate('ListDetail', { listId: id });
+            }
+          }}
+          onClose={() => setCreateOpen(false)}
+        />
+      ) : null}
+      {listTarget ? (
+        <AddToListSheet visible station={listTarget} onClose={() => setListTarget(null)} />
+      ) : null}
     </View>
   );
 }
@@ -231,6 +320,75 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 160,
     gap: 10,
+  },
+  listsBlock: {
+    paddingBottom: 8,
+    gap: 8,
+  },
+  listsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  listsTitle: {
+    fontFamily: fonts.hanken.bold,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: colors.primaryFixed,
+  },
+  addList: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listsRow: {
+    paddingHorizontal: 20,
+    gap: 10,
+  },
+  listCard: {
+    width: 148,
+    minHeight: 88,
+    borderRadius: radii.xl,
+    backgroundColor: colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    padding: 14,
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  listCardName: {
+    fontFamily: fonts.outfit.semibold,
+    fontSize: 15,
+    color: colors.onSurface,
+    textAlign: 'left',
+  },
+  listCardCount: {
+    fontFamily: fonts.hanken.regular,
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+    textAlign: 'left',
+  },
+  listCardEmpty: {
+    minHeight: 88,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.limeBorder,
+    backgroundColor: colors.limeSoft,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  listCardEmptyText: {
+    fontFamily: fonts.hanken.semibold,
+    fontSize: 13,
+    color: colors.primaryFixed,
   },
   hint: {
     paddingTop: 8,

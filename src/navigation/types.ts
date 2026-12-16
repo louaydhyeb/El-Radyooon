@@ -1,9 +1,14 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+export type FavoritesStackParamList = {
+  FavoritesHome: undefined;
+  ListDetail: { listId: string };
+};
+
 export type TabParamList = {
   Accueil: undefined;
   Explorer: { query?: string; tag?: string; countrycode?: string } | undefined;
-  Favoris: undefined;
+  Favoris: NavigatorScreenParams<FavoritesStackParamList> | undefined;
 };
 
 export type RootStackParamList = {

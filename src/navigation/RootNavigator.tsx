@@ -8,17 +8,19 @@ import { MiniPlayer } from '../components/MiniPlayer';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import type { FavoritesStackParamList, RootStackParamList, TabParamList } from './types';
 import { colors } from '../theme/tokens';
 import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { layoutDirection } from '../i18n';
-import type { RootStackParamList, TabParamList } from './types';
 import { navigationRef } from './navigationRef';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const FavoritesStack = createNativeStackNavigator<FavoritesStackParamList>();
 
 const navTheme = {
   ...DarkTheme,
@@ -31,6 +33,20 @@ const navTheme = {
     primary: colors.primaryFixed,
   },
 };
+
+function FavoritesNavigator() {
+  return (
+    <FavoritesStack.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.surfaceContainerLowest },
+      }}
+    >
+      <FavoritesStack.Screen name="FavoritesHome" component={FavoritesScreen} />
+      <FavoritesStack.Screen name="ListDetail" component={ListDetailScreen} />
+    </FavoritesStack.Navigator>
+  );
+}
 
 function TabLayout() {
   const hasStation = usePlayerStore((s) => Boolean(s.currentStation));
@@ -50,7 +66,7 @@ function TabLayout() {
       >
         <Tab.Screen name="Accueil" component={HomeScreen} />
         <Tab.Screen name="Explorer" component={ExploreScreen} />
-        <Tab.Screen name="Favoris" component={FavoritesScreen} />
+        <Tab.Screen name="Favoris" component={FavoritesNavigator} />
       </Tab.Navigator>
       {hasStation ? (
         <MiniPlayer

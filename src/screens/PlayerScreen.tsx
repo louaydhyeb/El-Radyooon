@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { LiveDot } from '../components/LiveDot';
 import { PressableScale } from '../components/PressableScale';
 import { StationArtwork } from '../components/StationArtwork';
+import { AddToListSheet } from '../components/StationListSheets';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { audioService } from '../services/audioService';
@@ -36,6 +37,7 @@ export function PlayerScreen() {
   );
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
   const [sleepOpen, setSleepOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const glowPulse = useMemo(() => new Animated.Value(0), []);
   const liveGlow = useRef(false);
   const t = useT();
@@ -124,23 +126,20 @@ export function PlayerScreen() {
   };
 
   const moreOptions = () => {
-    Alert.alert(
-      station.name,
-      undefined,
-      [
-        station.homepage
-          ? {
-              text: t('player.openSite'),
-              onPress: () => void Linking.openURL(station.homepage),
-            }
-          : undefined,
-        {
-          text: t('player.share'),
-          onPress: () => void shareStation(),
-        },
-        { text: t('player.close'), style: 'cancel' },
-      ].filter(Boolean) as { text: string; onPress?: () => void; style?: 'cancel' }[],
+    const actions: { text: string; onPress?: () => void; style?: 'cancel' }[] = [
+      { text: t('player.addToList'), onPress: () => setListOpen(true) },
+    ];
+    if (station.homepage) {
+      actions.push({
+        text: t('player.openSite'),
+        onPress: () => void Linking.openURL(station.homepage),
+      });
+    }
+    actions.push(
+      { text: t('player.share'), onPress: () => void shareStation() },
+      { text: t('player.close'), style: 'cancel' },
     );
+    Alert.alert(station.name, undefined, actions);
   };
 
   return (
@@ -318,6 +317,9 @@ export function PlayerScreen() {
         onSelect={(id) => setSleepTimer(Number(id))}
         onClose={() => setSleepOpen(false)}
       />
+      {listOpen ? (
+        <AddToListSheet visible station={station} onClose={() => setListOpen(false)} />
+      ) : null}
     </View>
   );
 }
