@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
@@ -6,10 +6,10 @@
     <title>El Radyooon — 40 000 radios. Un seul écran.</title>
     <meta
       name="description"
-      content="El Radyooon, la radio en direct sans compte et sans pub. 40 000+ stations, réveil radio, widget, français, anglais et arabe. Disponible sur Google Play."
+      content="Faites tourner la Terre et écoutez la radio du monde entier en direct. 40 000+ stations, réveil radio, titres enregistrés. Sans compte, sans pub, sur Google Play."
     />
     <link rel="canonical" href="https://louaydhyeb.github.io/El-Radyooon/" />
-    <link rel="icon" href="./assets/icon-512.png" />
+    <link rel="icon" href="./assets/icon-96.png" />
     <link rel="apple-touch-icon" href="./assets/icon-512.png" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="El Radyooon" />
@@ -24,11 +24,19 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0E0E12" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="./assets/fonts/outfit.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./assets/fonts/hanken-grotesk.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <script type="application/ld+json">
       {
@@ -36,6 +44,8 @@
         "@type": "SoftwareApplication",
         "name": "El Radyooon",
         "operatingSystem": "ANDROID",
+        "softwareVersion": "1.3.0",
+        "inLanguage": ["fr", "en", "ar"],
         "applicationCategory": "MultimediaApplication",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "url": "https://louaydhyeb.github.io/El-Radyooon/",
@@ -45,6 +55,18 @@
       }
     </script>
     <style>
+      @font-face {
+        font-family: Outfit;
+        src: url('./assets/fonts/outfit.woff2') format('woff2');
+        font-weight: 400 800;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Hanken Grotesk';
+        src: url('./assets/fonts/hanken-grotesk.woff2') format('woff2');
+        font-weight: 400 700;
+        font-display: swap;
+      }
       :root {
         --bg: #0e0e12;
         --surface: #131317;
@@ -116,7 +138,9 @@
         color: var(--muted);
         border-radius: 999px;
         padding: 6px 10px;
-        font: 600 12px/1 Outfit, sans-serif;
+        font:
+          600 12px/1 Outfit,
+          sans-serif;
         cursor: pointer;
       }
       .lang[aria-pressed='true'] {
@@ -146,7 +170,9 @@
       }
       .kicker {
         color: var(--lime);
-        font: 700 13px/1 Hanken Grotesk, sans-serif;
+        font:
+          700 13px/1 Hanken Grotesk,
+          sans-serif;
         letter-spacing: 0.14em;
         text-transform: uppercase;
       }
@@ -159,7 +185,9 @@
       .lede {
         max-width: 34ch;
         color: var(--muted);
-        font: 400 18px/1.5 Hanken Grotesk, sans-serif;
+        font:
+          400 18px/1.5 Hanken Grotesk,
+          sans-serif;
       }
       .cta-row {
         display: flex;
@@ -182,31 +210,71 @@
         color: #161f00;
         box-shadow: 0 0 32px var(--glow);
       }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--lime);
+        outline-offset: 3px;
+      }
       .btn.ghost {
         background: transparent;
         color: var(--ink);
         border: 1px solid var(--outline);
         box-shadow: none;
       }
-      .play-badge img {
-        height: 56px;
-        width: auto;
+      .note {
+        margin: 0;
+        color: var(--muted);
+        font:
+          400 14px/1.5 Hanken Grotesk,
+          sans-serif;
       }
-      .phones {
+      .globe {
+        margin: 0;
+        text-align: center;
+      }
+      .globe canvas {
+        display: block;
+        width: 100%;
+        max-width: 520px;
+        aspect-ratio: 1;
+        margin-inline: auto;
+        cursor: grab;
+        touch-action: pan-y;
+      }
+      .globe canvas:active {
+        cursor: grabbing;
+      }
+      .spot {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 14px;
-        transform: rotate(-6deg);
+        gap: 56px;
+        align-items: center;
+        padding: 36px 0;
       }
-      .phones img {
-        width: 100%;
-        border-radius: 28px;
+      .spot + .spot .spot-shot {
+        order: -1;
+      }
+      .spot h2 {
+        margin: 12px 0;
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+      }
+      .spot p:not(.kicker) {
+        max-width: 46ch;
+        color: var(--muted);
+        font:
+          400 17px/1.6 Hanken Grotesk,
+          sans-serif;
+      }
+      .spot-shot img {
+        display: block;
+        width: min(290px, 78%);
+        height: auto;
+        margin-inline: auto;
+        border-radius: 30px;
         border: 1px solid var(--outline);
-        background: #111;
         box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
-      }
-      .phones img:nth-child(2) {
-        margin-top: 40px;
       }
       section {
         padding: 28px 0 12px;
@@ -235,23 +303,21 @@
       .card p {
         margin: 0;
         color: var(--muted);
-        font: 400 15px/1.5 Hanken Grotesk, sans-serif;
-      }
-      .dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: var(--lime);
-        margin-bottom: 14px;
-        box-shadow: 0 0 16px var(--lime);
+        font:
+          400 15px/1.5 Hanken Grotesk,
+          sans-serif;
       }
       .shots {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 860px;
+        margin-inline: auto;
         gap: 12px;
       }
       .shots img {
+        display: block;
         width: 100%;
+        height: auto;
         border-radius: 22px;
         border: 1px solid var(--outline);
       }
@@ -260,8 +326,7 @@
         padding: 36px;
         border-radius: 28px;
         background:
-          radial-gradient(circle at 12% 20%, var(--glow), transparent 42%),
-          var(--card-high);
+          radial-gradient(circle at 12% 20%, var(--glow), transparent 42%), var(--card-high);
         border: 1px solid var(--outline);
         display: flex;
         justify-content: space-between;
@@ -281,7 +346,9 @@
         border-top: 1px solid var(--outline);
         padding: 28px 0 48px;
         color: var(--muted);
-        font: 400 14px/1.6 Hanken Grotesk, sans-serif;
+        font:
+          400 14px/1.6 Hanken Grotesk,
+          sans-serif;
       }
       footer a {
         color: var(--lime);
@@ -294,30 +361,50 @@
       }
       [dir='rtl'] h1,
       [dir='rtl'] .section-title,
+      [dir='rtl'] .spot h2,
+      [dir='rtl'] .kicker,
+      [dir='rtl'] .card h3,
       [dir='rtl'] .band h2 {
         letter-spacing: 0;
       }
+      [dir='rtl'] h1,
+      [dir='rtl'] .spot h2 {
+        line-height: 1.25;
+      }
       @media (max-width: 860px) {
+        .hero {
+          padding-top: 32px;
+        }
         .hero-grid,
         .features,
-        .shots,
+        .spot,
         .band {
+          display: grid;
           grid-template-columns: 1fr;
-          display: grid;
         }
-        .phones {
-          max-width: 420px;
-          margin-inline: auto;
-          transform: none;
+        .hero-grid,
+        .spot {
+          gap: 28px;
         }
-        .phones img:nth-child(2) {
-          margin-top: 0;
+        .spot + .spot .spot-shot {
+          order: 0;
+        }
+        .globe canvas {
+          max-width: 380px;
+        }
+        .shots {
+          display: flex;
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
+          padding-bottom: 8px;
+        }
+        .shots img {
+          flex: 0 0 68%;
+          width: 68%;
+          scroll-snap-align: center;
         }
         .band {
-          display: grid;
-        }
-        h1 {
-          font-size: 42px;
+          padding: 26px;
         }
       }
     </style>
@@ -326,7 +413,7 @@
     <header>
       <div class="wrap nav">
         <a class="brand" href="./">
-          <img src="./assets/icon-512.png" alt="" />
+          <img src="./assets/icon-96.png" alt="" width="36" height="36" />
           El Radyooon
         </a>
         <div class="langs" role="group" aria-label="Language">
@@ -342,10 +429,10 @@
         <div class="wrap hero-grid">
           <div>
             <p class="kicker" data-i18n="kicker">Radio en direct</p>
-            <h1 data-i18n="title">40 000 radios. Un seul écran.</h1>
+            <h1 data-i18n="title">Faites tourner la Terre. Écoutez le monde.</h1>
             <p class="lede" data-i18n="lede">
-              Découvrez, lancez, écoutez. Sans compte, sans pub — le monde en direct dans votre
-              poche.
+              Plus de 40 000 radios en direct, du bout de la rue au bout du monde. Sans compte, sans
+              pub.
             </p>
             <div class="cta-row">
               <a
@@ -354,22 +441,66 @@
                 data-i18n="cta"
                 >Obtenir sur Google Play</a
               >
-              <a
-                class="play-badge"
-                href="https://play.google.com/store/apps/details?id=com.elradyooon.app"
-                aria-label="Google Play"
-              >
-                <img
-                  id="play-badge"
-                  alt="Disponible sur Google Play"
-                  src="https://play.google.com/intl/fr_fr/badges/static/images/badges/fr_badge_web_generic.png"
-                />
-              </a>
+              <p class="note" data-i18n="ctaNote">Gratuit, sur Android</p>
             </div>
           </div>
-          <div class="phones">
-            <img src="./assets/01-accueil.png" alt="Accueil El Radyooon" />
-            <img src="./assets/03-lecteur.png" alt="Lecteur El Radyooon" />
+          <figure class="globe">
+            <canvas
+              id="globe"
+              role="img"
+              aria-label="Globe couvert de points lumineux, un par lieu où une radio émet"
+              data-i18n-label="globeAlt"
+            ></canvas>
+            <figcaption class="note" data-i18n="globeNote">
+              Chaque point est un lieu où une radio émet. Faites-le tourner.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <div class="spot">
+            <div>
+              <p class="kicker" data-i18n="new">Nouveau dans la 1.3</p>
+              <h2 data-i18n="s1t">Le globe en direct</h2>
+              <p data-i18n="s1d">
+                Lancez le globe et arrêtez-vous quelque part : une radio de là-bas démarre en fondu,
+                avec l’heure locale. Plus de 4 600 lieux, la vraie limite entre le jour et la nuit,
+                et un dé pour partir au hasard.
+              </p>
+            </div>
+            <div class="spot-shot">
+              <img
+                src="./assets/globe.webp"
+                width="600"
+                height="1273"
+                loading="lazy"
+                alt="Le globe arrêté sur l’Italie, une radio en lecture"
+                data-i18n-alt="globeShotAlt"
+              />
+            </div>
+          </div>
+          <div class="spot">
+            <div>
+              <p class="kicker" data-i18n="improved">Amélioré</p>
+              <h2 data-i18n="s2t">Un réveil pour chaque matin</h2>
+              <p data-i18n="s2d">
+                Plusieurs réveils, les jours de votre choix, chacun avec sa station. Le volume monte
+                en douceur, et le rappel vous laisse dix minutes de plus. Si l’app n’est pas à
+                l’écran, touchez la notification pour lancer la radio.
+              </p>
+            </div>
+            <div class="spot-shot">
+              <img
+                src="./assets/reveils.webp"
+                width="600"
+                height="731"
+                loading="lazy"
+                alt="Réglage d’un réveil à 7 h, tous les jours"
+                data-i18n-alt="alarmShotAlt"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -379,47 +510,43 @@
           <h2 class="section-title" data-i18n="featuresTitle">Pensé pour écouter vraiment</h2>
           <div class="features">
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f1t">Catalogue mondial</h3>
+              <h3 data-i18n="f1t">Gardez le titre</h3>
               <p data-i18n="f1d">
-                Des milliers de stations via Radio Browser. Aucune radio n’est figée dans l’app.
+                Quand la radio annonce ses morceaux, retrouvez-les dans l’historique,
+                enregistrez-les et cherchez-les sur Spotify ou YouTube.
               </p>
             </article>
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f2t">Réveil radio</h3>
+              <h3 data-i18n="f2t">Surprenez-moi</h3>
               <p data-i18n="f2d">
-                Réveillez-vous sur votre station, avec fondu d’entrée. Widget play / pause sur
-                l’écran d’accueil.
+                Une radio au hasard, quelque part dans le monde. Ou cherchez par pays, genre et
+                langue.
               </p>
             </article>
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f3t">Sans compte, sans pub</h3>
+              <h3 data-i18n="f3t">Toujours du son</h3>
               <p data-i18n="f3d">
-                Favoris et historique restent sur l’appareil. FR, EN, AR — et RTL pour l’arabe.
+                Si un flux ne répond plus, l’app passe à une autre radio. Au lancement, elle
+                retrouve la dernière écoutée.
               </p>
             </article>
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f4t">Titre en cours</h3>
+              <h3 data-i18n="f4t">Un lecteur vivant</h3>
               <p data-i18n="f4d">
-                Métadonnées ICY quand le flux les envoie, reprise de la dernière radio, station
-                suivante si le flux est mort.
+                L’égaliseur suit vraiment le son. Minuterie de sommeil et contrôles sur l’écran
+                verrouillé.
               </p>
             </article>
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f5t">Lecteur vivant</h3>
+              <h3 data-i18n="f5t">Sur l’écran d’accueil</h3>
               <p data-i18n="f5d">
-                Égaliseur branché sur le son, minuterie sommeil, contrôles écran verrouillé.
+                Un widget pour lancer ou mettre en pause la radio sans ouvrir l’app.
               </p>
             </article>
             <article class="card">
-              <div class="dot"></div>
-              <h3 data-i18n="f6t">Gratuit</h3>
+              <h3 data-i18n="f6t">Chez vous, pas chez nous</h3>
               <p data-i18n="f6d">
-                Téléchargement gratuit sur Google Play. Android, package com.elradyooon.app.
+                Favoris et historique restent sur votre téléphone. En français, anglais et arabe.
               </p>
             </article>
           </div>
@@ -430,10 +557,30 @@
         <div class="wrap">
           <h2 class="section-title" data-i18n="shotsTitle">L’app, en vrai</h2>
           <div class="shots">
-            <img src="./assets/01-accueil.png" alt="Accueil" />
-            <img src="./assets/02-explorer.png" alt="Explorer" />
-            <img src="./assets/03-lecteur.png" alt="Lecteur" />
-            <img src="./assets/04-favoris.png" alt="Favoris" />
+            <img
+              src="./assets/accueil.webp"
+              width="600"
+              height="1273"
+              loading="lazy"
+              alt="Accueil"
+              data-i18n-alt="homeAlt"
+            />
+            <img
+              src="./assets/explorer.webp"
+              width="600"
+              height="1273"
+              loading="lazy"
+              alt="Explorer"
+              data-i18n-alt="exploreAlt"
+            />
+            <img
+              src="./assets/lecteur.webp"
+              width="600"
+              height="1273"
+              loading="lazy"
+              alt="Lecteur"
+              data-i18n-alt="playerAlt"
+            />
           </div>
         </div>
       </section>
@@ -442,7 +589,7 @@
         <div class="band">
           <div>
             <h2 data-i18n="bandTitle">Écoutez dès maintenant</h2>
-            <p data-i18n="bandText">El Radyooon 1.1.0 — radio en direct, partout.</p>
+            <p data-i18n="bandText">Gratuit, sans compte et sans pub.</p>
           </div>
           <a
             class="btn"
@@ -459,8 +606,8 @@
         <div>
           <strong>El Radyooon</strong>
           <p data-i18n="privacy">
-            Pas de compte. Pas de pub. Les favoris restent sur votre téléphone. Les flux viennent
-            de Radio Browser.
+            Pas de compte. Pas de pub. Les favoris restent sur votre téléphone. Les flux viennent de
+            Radio Browser.
           </p>
         </div>
         <div>
@@ -472,113 +619,252 @@
     </footer>
 
     <script>
-      const PLAY = 'https://play.google.com/store/apps/details?id=com.elradyooon.app';
+      // French is the page's own text; the other languages replace it.
       const copy = {
-        fr: {
-          kicker: 'Radio en direct',
-          title: '40 000 radios. Un seul écran.',
-          lede: 'Découvrez, lancez, écoutez. Sans compte, sans pub — le monde en direct dans votre poche.',
-          cta: 'Obtenir sur Google Play',
-          featuresTitle: 'Pensé pour écouter vraiment',
-          f1t: 'Catalogue mondial',
-          f1d: 'Des milliers de stations via Radio Browser. Aucune radio n’est figée dans l’app.',
-          f2t: 'Réveil radio',
-          f2d: 'Réveillez-vous sur votre station, avec fondu d’entrée. Widget play / pause sur l’écran d’accueil.',
-          f3t: 'Sans compte, sans pub',
-          f3d: 'Favoris et historique restent sur l’appareil. FR, EN, AR — et RTL pour l’arabe.',
-          f4t: 'Titre en cours',
-          f4d: 'Métadonnées ICY quand le flux les envoie, reprise de la dernière radio, station suivante si le flux est mort.',
-          f5t: 'Lecteur vivant',
-          f5d: 'Égaliseur branché sur le son, minuterie sommeil, contrôles écran verrouillé.',
-          f6t: 'Gratuit',
-          f6d: 'Téléchargement gratuit sur Google Play. Android, package com.elradyooon.app.',
-          shotsTitle: 'L’app, en vrai',
-          bandTitle: 'Écoutez dès maintenant',
-          bandText: 'El Radyooon 1.1.0 — radio en direct, partout.',
-          privacy:
-            'Pas de compte. Pas de pub. Les favoris restent sur votre téléphone. Les flux viennent de Radio Browser.',
-          badge: 'https://play.google.com/intl/fr_fr/badges/static/images/badges/fr_badge_web_generic.png',
-        },
+        fr: {},
         en: {
           kicker: 'Live radio',
-          title: '40,000 stations. One screen.',
-          lede: 'Discover, tap, listen. No account, no ads — the world, live, in your pocket.',
+          title: 'Spin the Earth. Hear the world.',
+          lede: 'Over 40,000 live stations, from down the street to the other side of the world. No account, no ads.',
           cta: 'Get it on Google Play',
+          ctaNote: 'Free, on Android',
+          globeAlt: 'Globe covered in glowing dots, one for each place with a radio station',
+          globeNote: 'Every dot is a place with a radio station. Give it a spin.',
+          new: 'New in 1.3',
+          s1t: 'The living globe',
+          s1d: 'Spin the globe and stop anywhere: a station from there fades in, with the local time. Over 4,600 places, the real line between day and night, and a dice for going somewhere random.',
+          improved: 'Improved',
+          s2t: 'An alarm for every morning',
+          s2d: 'Set several alarms, on the days you choose, each with its own station. The volume rises gently, and snooze gives you ten more minutes. If the app isn’t on screen, tap the notification to start the radio.',
           featuresTitle: 'Built for actually listening',
-          f1t: 'Worldwide catalog',
-          f1d: 'Thousands of stations via Radio Browser. Nothing is hardcoded.',
-          f2t: 'Radio alarm',
-          f2d: 'Wake up to your station with a fade-in. Home-screen play / pause widget.',
-          f3t: 'No account, no ads',
-          f3d: 'Favorites and history stay on-device. French, English, Arabic — RTL included.',
-          f4t: 'Now playing',
-          f4d: 'ICY titles when the stream sends them, resume last station, skip a dead stream.',
-          f5t: 'Living player',
-          f5d: 'Sound-driven equalizer, sleep timer, lock-screen controls.',
-          f6t: 'Free',
-          f6d: 'Free on Google Play. Android package com.elradyooon.app.',
+          f1t: 'Keep the song',
+          f1d: 'When a station announces its songs, find them in your history, save them, and look them up on Spotify or YouTube.',
+          f2t: 'Surprise me',
+          f2d: 'A random station, somewhere in the world. Or search by country, genre and language.',
+          f3t: 'Always something on',
+          f3d: 'If a stream stops responding, the app moves to another station. When you open it, your last station is ready.',
+          f4t: 'A living player',
+          f4d: 'The equalizer really follows the sound. Sleep timer and lock-screen controls included.',
+          f5t: 'On your home screen',
+          f5d: 'A widget to play or pause the radio without opening the app.',
+          f6t: 'Yours, not ours',
+          f6d: 'Favorites and history stay on your phone. In French, English and Arabic.',
           shotsTitle: 'The app, for real',
           bandTitle: 'Listen now',
-          bandText: 'El Radyooon 1.1.0 — live radio, anywhere.',
+          bandText: 'Free, no account, no ads.',
           privacy:
             'No account. No ads. Favorites stay on your phone. Streams come from Radio Browser.',
-          badge: 'https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png',
+          globeShotAlt: 'The globe stopped on Italy with a station playing',
+          alarmShotAlt: 'Setting a 7:00 alarm for every day',
+          homeAlt: 'Home',
+          exploreAlt: 'Explore',
+          playerAlt: 'Player',
         },
         ar: {
           kicker: 'راديو مباشر',
-          title: '٤٠ ألف محطة. شاشة واحدة.',
-          lede: 'اكتشف، شغّل، استمع. بدون حساب وبدون إعلانات — العالم مباشرة في جيبك.',
+          title: 'أدِر الأرض. واستمع إلى العالم.',
+          lede: 'أكثر من ٤٠ ألف محطة مباشرة، من حيّك إلى أقصى العالم. بدون حساب وبدون إعلانات.',
           cta: 'حمّل من Google Play',
+          ctaNote: 'مجاني، على أندرويد',
+          globeAlt: 'كرة أرضية تغطيها نقاط مضيئة، نقطة لكل مكان فيه محطة راديو',
+          globeNote: 'كل نقطة مكان فيه محطة راديو. جرّب تدويرها.',
+          new: 'جديد في 1.3',
+          s1t: 'الكرة الأرضية الحيّة',
+          s1d: 'أدِر الكرة وتوقّف في أي مكان: تبدأ محطة من هناك بصوت يرتفع تدريجيًا، مع التوقيت المحلي. أكثر من ٤٦٠٠ مكان، والخط الحقيقي بين الليل والنهار، ونرد للذهاب إلى مكان عشوائي.',
+          improved: 'محسَّن',
+          s2t: 'منبّه لكل صباح',
+          s2d: 'عدة منبّهات، في الأيام التي تختارها، ولكل منها محطته. يرتفع الصوت بهدوء، والغفوة تمنحك عشر دقائق إضافية. إذا لم يكن التطبيق ظاهرًا على الشاشة، المس الإشعار لتشغيل الراديو.',
           featuresTitle: 'مصمم للاستماع فعلًا',
-          f1t: 'كتالوج عالمي',
-          f1d: 'آلاف المحطات عبر Radio Browser. لا محطات ثابتة داخل التطبيق.',
-          f2t: 'منبّه راديو',
-          f2d: 'استيقظ على محطتك مع تزايد الصوت. ويدجت تشغيل / إيقاف على الشاشة الرئيسية.',
-          f3t: 'بدون حساب ولا إعلانات',
-          f3d: 'المفضلة والسجل على الجهاز فقط. فرنسية، إنجليزية، عربية مع RTL.',
-          f4t: 'الآن يُشغَّل',
-          f4d: 'عنوان ICY إن وُجد، استئناف آخر محطة، وتجاوز البث الميت.',
-          f5t: 'مشغّل حي',
-          f5d: 'إيكولايزر من الصوت الحقيقي، مؤقت نوم، وتحكم من شاشة القفل.',
-          f6t: 'مجاني',
-          f6d: 'تحميل مجاني على Google Play. أندرويد، الحزمة com.elradyooon.app.',
+          f1t: 'احتفظ بالأغنية',
+          f1d: 'عندما تعلن المحطة عن أغانيها، تجدها في السجل، ويمكنك حفظها والبحث عنها في Spotify أو YouTube.',
+          f2t: 'فاجئني',
+          f2d: 'محطة عشوائية من مكان ما في العالم. أو ابحث حسب البلد والنوع واللغة.',
+          f3t: 'صوت لا ينقطع',
+          f3d: 'إذا توقف البث عن الاستجابة، ينتقل التطبيق إلى محطة أخرى. وعند فتحه تجد آخر محطة استمعت إليها.',
+          f4t: 'مشغّل حي',
+          f4d: 'الإيكولايزر يتبع الصوت فعلًا. مع مؤقت نوم وتحكم من شاشة القفل.',
+          f5t: 'على شاشتك الرئيسية',
+          f5d: 'ويدجت لتشغيل الراديو أو إيقافه دون فتح التطبيق.',
+          f6t: 'بياناتك عندك',
+          f6d: 'المفضلة والسجل يبقيان على هاتفك. بالفرنسية والإنجليزية والعربية.',
           shotsTitle: 'التطبيق كما هو',
           bandTitle: 'استمع الآن',
-          bandText: 'El Radyooon 1.1.0 — راديو مباشر في أي مكان.',
-          privacy:
-            'لا حساب. لا إعلانات. المفضلة تبقى على هاتفك. البث يأتي من Radio Browser.',
-          badge: 'https://play.google.com/intl/ar_sa/badges/static/images/badges/ar_badge_web_generic.png',
+          bandText: 'مجاني، بدون حساب وبدون إعلانات.',
+          privacy: 'لا حساب. لا إعلانات. المفضلة تبقى على هاتفك. البث يأتي من Radio Browser.',
+          globeShotAlt: 'الكرة متوقفة عند إيطاليا مع محطة قيد التشغيل',
+          alarmShotAlt: 'ضبط منبّه على الساعة 7:00 كل يوم',
+          homeAlt: 'الرئيسية',
+          exploreAlt: 'استكشاف',
+          playerAlt: 'المشغّل',
         },
       };
 
-      const badge = document.getElementById('play-badge');
+      const slots = [];
+      for (const [name, prop] of [
+        ['data-i18n', 'textContent'],
+        ['data-i18n-alt', 'alt'],
+        ['data-i18n-label', 'ariaLabel'],
+      ]) {
+        document.querySelectorAll(`[${name}]`).forEach((node) => {
+          const key = node.getAttribute(name);
+          copy.fr[key] = node[prop].trim().replace(/\s+/g, ' ');
+          slots.push({ node, prop, key });
+        });
+      }
 
       function setLang(lang) {
-        const pack = copy[lang] || copy.fr;
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-        document.querySelectorAll('[data-i18n]').forEach((node) => {
-          const key = node.getAttribute('data-i18n');
-          if (pack[key]) node.textContent = pack[key];
-        });
+        for (const { node, prop, key } of slots) node[prop] = copy[lang][key];
         document.querySelectorAll('.lang').forEach((btn) => {
           btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
         });
-        badge.src = pack.badge;
-        localStorage.setItem('elradyooon-lang', lang);
       }
 
+      // Storage can be blocked by the browser's privacy settings.
+      let saved = null;
+      try {
+        saved = localStorage.getItem('elradyooon-lang');
+      } catch {}
+
       document.querySelectorAll('.lang').forEach((btn) => {
-        btn.addEventListener('click', () => setLang(btn.dataset.lang));
+        btn.addEventListener('click', () => {
+          setLang(btn.dataset.lang);
+          try {
+            localStorage.setItem('elradyooon-lang', btn.dataset.lang);
+          } catch {}
+        });
       });
 
-      const start =
-        localStorage.getItem('elradyooon-lang') ||
-        (navigator.language || 'fr').slice(0, 2);
-      setLang(copy[start] ? start : 'fr');
+      const start = saved || (navigator.language || 'fr').slice(0, 2);
+      if (start !== 'fr') setLang(copy[start] ? start : 'en');
 
-      document.querySelectorAll('a[href="' + PLAY + '"]').forEach((a) => {
-        a.rel = 'noopener';
+      // Globe: the app's own places, drawn as dots on a 2D canvas.
+      (async () => {
+        const canvas = document.getElementById('globe');
+        const ctx = canvas.getContext('2d');
+        const data = await (await fetch('./assets/globe.json')).json();
+
+        const toVectors = (list) => {
+          const out = new Float32Array((list.length / 2) * 3);
+          for (let i = 0, o = 0; i < list.length; i += 2) {
+            const lat = (list[i] / 10) * (Math.PI / 180);
+            const lng = (list[i + 1] / 10) * (Math.PI / 180);
+            out[o++] = Math.cos(lat) * Math.sin(lng);
+            out[o++] = Math.sin(lat);
+            out[o++] = Math.cos(lat) * Math.cos(lng);
+          }
+          return out;
+        };
+        const land = toVectors(data.land);
+        const places = toVectors(data.places);
+
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        const IDLE_SPEED = 0.00012;
+        let yaw = -0.2;
+        let tilt = 0.5;
+        let speed = IDLE_SPEED;
+        let drag = null;
+        let visible = false;
+        let frame = 0;
+        let last = 0;
+
+        function draw() {
+          const size = canvas.width;
+          const c = size / 2;
+          const r = size * 0.42;
+          ctx.clearRect(0, 0, size, size);
+
+          const halo = ctx.createRadialGradient(c, c, r * 0.96, c, c, c);
+          halo.addColorStop(0, 'rgba(198, 243, 64, 0.34)');
+          halo.addColorStop(0.35, 'rgba(198, 243, 64, 0.09)');
+          halo.addColorStop(1, 'rgba(198, 243, 64, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, size, size);
+
+          const sea = ctx.createRadialGradient(c - r * 0.4, c - r * 0.4, 0, c, c, r);
+          sea.addColorStop(0, '#16303a');
+          sea.addColorStop(0.7, '#0c151b');
+          sea.addColorStop(1, '#101a12');
+          ctx.fillStyle = sea;
+          ctx.beginPath();
+          ctx.arc(c, c, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          const sy = Math.sin(yaw);
+          const cy = Math.cos(yaw);
+          const st = Math.sin(tilt);
+          const ct = Math.cos(tilt);
+          const dots = (points, color, dot, alpha) => {
+            ctx.fillStyle = color;
+            for (let i = 0; i < points.length; i += 3) {
+              const z1 = points[i + 2] * cy - points[i] * sy;
+              const z = points[i + 1] * st + z1 * ct;
+              if (z <= 0.02) continue;
+              const x = points[i] * cy + points[i + 2] * sy;
+              const y = points[i + 1] * ct - z1 * st;
+              ctx.globalAlpha = alpha * Math.min(1, 0.25 + z);
+              ctx.fillRect(c + x * r - dot / 2, c - y * r - dot / 2, dot, dot);
+            }
+            ctx.globalAlpha = 1;
+          };
+          dots(land, '#7f9a8c', size / 260, 0.4);
+          dots(places, '#c6f340', size / 230, 0.95);
+        }
+
+        function tick(now) {
+          const dt = Math.min(50, now - last);
+          last = now;
+          if (!drag) {
+            const rest = still.matches ? 0 : IDLE_SPEED;
+            speed = rest + (speed - rest) * Math.exp(-dt / 600);
+            yaw -= speed * dt;
+          }
+          draw();
+          const moving = drag || !still.matches || Math.abs(speed) > 0.00001;
+          frame = visible && moving ? requestAnimationFrame(tick) : 0;
+        }
+        function wake() {
+          if (frame || !visible) return;
+          last = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+          speed = 0;
+          wake();
+        });
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drag) return;
+          const perPixel = 1 / (canvas.clientWidth * 0.42);
+          const dx = (e.clientX - drag.x) * perPixel;
+          const dt = Math.max(1, e.timeStamp - drag.t);
+          yaw += dx;
+          tilt = Math.max(-1.2, Math.min(1.2, tilt + (e.clientY - drag.y) * perPixel));
+          speed = Math.max(-0.006, Math.min(0.006, speed * 0.6 - (dx / dt) * 0.4));
+          drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        });
+        const release = () => {
+          drag = null;
+        };
+        canvas.addEventListener('pointerup', release);
+        canvas.addEventListener('pointercancel', release);
+        still.addEventListener('change', wake);
+
+        new ResizeObserver(() => {
+          canvas.width = canvas.height = Math.round(
+            canvas.clientWidth * Math.min(2, devicePixelRatio || 1),
+          );
+          draw();
+        }).observe(canvas);
+        new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          wake();
+        }).observe(canvas);
+      })().catch(() => {
+        document.querySelector('.globe').hidden = true;
       });
     </script>
   </body>
