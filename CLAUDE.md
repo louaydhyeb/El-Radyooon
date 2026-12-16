@@ -1,0 +1,75 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Where this project differs from AGENTS.md
+
+- **There is no Expo Router and no `src/app/`.** Navigation is React Navigation, set up in `src/navigation/RootNavigator.tsx` with param types in `src/navigation/types.ts`. Follow that pattern for new screens.
+- Use npm (`package-lock.json`), so `npx`, not `bunx`.
+
+## Commands
+
+```bash
+npm start                                  # Metro
+npx expo run:android --device Pixel_10_Pro # native build (recommended way to run)
+npx expo run:ios
+npm run lint                               # ESLint, including Prettier as errors
+npm run lint -- --fix
+npx tsc --noEmit
+npx eas-cli@latest build --platform android --profile production
+```
+
+There is no test suite or test runner. Lint and typecheck are the only automated checks.
+
+Expo Go is insufficient: lock-screen controls, audio sampling and the home widget need a native build. Code paths that need them are guarded (`isExpoGo` in `audioService`, `requireOptionalNativeModule` in the widget module).
+
+`eas submit` with the production profile goes straight to the Play Store **production** track as a completed release. Pushing to `main` deploys `docs/` to GitHub Pages.
+
+## Architecture
+
+El Radyooon is a live radio app with no backend: stations come from the public Radio Browser API, and user data lives only in AsyncStorage.
+
+### Playback
+
+`playerStore` → `audioService` → `expo-audio`. UI, the alarm and the widget should all go through `usePlayerStore`, never drive playback through `audioService` directly.
+
+- `src/services/audioService.ts` is a singleton holding one reused `AudioPlayer`. It reports status back through a single handler registered by `playerStore`. Lock-screen metadata and PCM sampling for the equalizer also live here; components subscribe with `subscribeSpectrum`. On Android, sampling requires the record-audio permission.
+- `src/store/playerStore.ts` is the orchestrator. Beyond its Zustand state, it keeps module-level variables (`wantPlaying`, `deadSkip`, `autoNextLock`, `icyToken`, `fadeToken`) that coordinate async work:
+  - `wantPlaying` is user intent, as opposed to `isPlaying`, the actual status. Anything that stops playback deliberately must clear it, or the dead-stream watchdog will skip to another station.
+  - A stream that errors or buffers for 15s triggers auto-skip to the next queue item, then recents, then favorites, up to a limit. Calls made by auto-skip pass `source: 'auto'` so the skip history isn't reset.
+  - Tokens invalidate stale ICY polls and volume fades. Preserve the increment-then-compare pattern.
+- `src/services/icy.ts` gets artist/title by polling the stream's ICY metadata separately from the audio player.
+
+`startAlarmService()` (`src/services/alarm.ts`) and `startHomeWidgetSync()` (`src/services/homeWidget.ts`) start in `App.tsx` and work by subscribing to stores. The alarm is a daily local notification; playback starts when the app receives it or the user taps it, after waiting for stores to hydrate.
+
+### Stores
+
+- Import `create` from `src/store/create.ts`, **not** from `zustand`. It wraps `createWithEqualityFn` to avoid infinite re-renders under React 19.
+- Select raw state slices; don't call methods that build new arrays (such as `sortedStations()`) inside a selector.
+- Stores persist under `wave-*` AsyncStorage keys ("Wave" is the old project name). Renaming a key loses users' data. When changing a persisted shape, add a `version` and `migrate` as `settingsStore` does.
+- Favorites, recents and lists store full `RadioStation` snapshots, not just UUIDs.
+
+### Radio Browser API
+
+`src/api/radioBrowserApi.ts` discovers servers, shuffles them, and tries each in turn for every request. Raw responses are converted by `mapStation` to the camelCase-ish `RadioStation` type (`src/types/radio.ts`); get the playable URL with `streamUrl()` from `src/utils/station.ts`.
+
+### i18n
+
+- All UI text goes through `src/i18n/translations.ts`. `fr` is the source dictionary and fallback; `en` and `ar` are typed against its keys, so a new key must be added to all three or typecheck fails.
+- Use `useT()` in components and `t()` outside React.
+- Arabic is RTL. Text changes immediately, but flex layout flips only after relaunch.
+- `languages/*.json` is separate: native app metadata, referenced by `locales` in `app.json`.
+- Tab route names are French identifiers (`Accueil`, `Explorer`, `Favoris`), not display labels.
+
+### Styling
+
+Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`, `spacing`, `radii`, `shadows`) with `StyleSheet`, and `src/components/Icon.tsx` for icons.
+
+### Native code
+
+- Root `android/` and `ios/` are generated and gitignored; configure them through `app.json`.
+- `modules/home-widget/` is a hand-written, Android-only local Expo module (Kotlin) and is the place to edit widget code. Its `android/build/` output is currently committed to git; ignore it when searching.
+- Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
+- Release builds use R8. A new native library may need keep rules in `extraProguardRules` in `app.json`.
