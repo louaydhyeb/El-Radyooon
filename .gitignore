@@ -40,5 +40,11 @@ yarn-error.*
 /ios
 /android
 
+# local Expo module build output
+/modules/*/android/build/
+/modules/*/android/.gradle/
+/modules/*/android/.cxx/
+/modules/*/ios/build/
+
 # local design source (not published)
 Design.html

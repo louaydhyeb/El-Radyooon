@@ -76,6 +76,6 @@ Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`
 ### Native code
 
 - Root `android/` and `ios/` are generated and gitignored; configure them through `app.json`.
-- `modules/home-widget/` is a hand-written, Android-only local Expo module (Kotlin) and is the place to edit widget code. Its `android/build/` output is currently committed to git; ignore it when searching.
+- `modules/home-widget/` is a hand-written, Android-only local Expo module (Kotlin) and is the place to edit widget code.
 - Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
 - Release builds use R8. A new native library may need keep rules in `extraProguardRules` in `app.json`.
