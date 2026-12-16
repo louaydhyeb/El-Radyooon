@@ -182,6 +182,10 @@ export const fr = {
   'alarm.permissionTitle': 'Notifications requises',
   'alarm.permissionBody': 'Autorisez les notifications pour que le réveil puisse sonner.',
   'alarm.openSettings': 'Ouvrir les réglages',
+  'alarm.exactTitle': 'Réveil à l’heure exacte',
+  'alarm.exactBody':
+    'Android peut retarder ce réveil, parfois d’une heure. Pour qu’il sonne à l’heure, autorisez « Alarmes et rappels » pour El Radyooon.',
+  'alarm.exactLater': 'Plus tard',
   'alarm.notificationTitle': 'Réveil El Radyooon',
   'alarm.notificationBody': '{name} • {time}',
   'alarm.notificationBodyGeneric': 'C’est l’heure d’écouter la radio • {time}',
@@ -402,6 +406,10 @@ export const en: Record<keyof typeof fr, string> = {
   'alarm.permissionTitle': 'Notifications required',
   'alarm.permissionBody': 'Allow notifications so the alarm can go off.',
   'alarm.openSettings': 'Open settings',
+  'alarm.exactTitle': 'Ring exactly on time',
+  'alarm.exactBody':
+    'Android may delay this alarm, sometimes by up to an hour. To ring on time, allow “Alarms & reminders” for El Radyooon.',
+  'alarm.exactLater': 'Not now',
   'alarm.notificationTitle': 'El Radyooon alarm',
   'alarm.notificationBody': '{name} • {time}',
   'alarm.notificationBodyGeneric': 'Time to listen • {time}',
@@ -621,6 +629,10 @@ export const ar: Record<keyof typeof fr, string> = {
   'alarm.permissionTitle': 'الإشعارات مطلوبة',
   'alarm.permissionBody': 'اسمح بالإشعارات حتى يرن المنبّه.',
   'alarm.openSettings': 'فتح الإعدادات',
+  'alarm.exactTitle': 'رنين في الوقت المحدد',
+  'alarm.exactBody':
+    'قد يؤخر Android هذا المنبه، أحياناً لمدة تصل إلى ساعة. ليرن في وقته، اسمح بـ«المنبهات والتذكيرات» لتطبيق El Radyooon.',
+  'alarm.exactLater': 'لاحقاً',
   'alarm.notificationTitle': 'منبّه El Radyooon',
   'alarm.notificationBody': '{name} • {time}',
   'alarm.notificationBodyGeneric': 'حان وقت الاستماع • {time}',

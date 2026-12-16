@@ -47,7 +47,7 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 - Any change to `alarmStore.alarms` reschedules everything through `syncAlarmSchedule()`, which runs serially and must keep a pending snooze.
 - On Android, `expo-notifications` only notifies JS while the app is on screen. Otherwise playback starts when the user taps the notification.
-- Android 14+ doesn't grant exact-alarm permission by default, so alarms may be delivered late (up to about an hour) until the user allows it.
+- Android 14+ doesn't grant exact-alarm permission by default, so alarms may be delivered late (up to about an hour) until the user allows it. `AlarmsScreen` prompts for it when an alarm is turned on, using the local `modules/exact-alarm/` module, and alarms are rescheduled once it is granted.
 - `playerStore.playWithFadeIn()` temporarily lowers the volume; `fadeTarget` holds the user's real one. Stop playback with `pause()`, which restores it.
 
 ### Stores
@@ -76,6 +76,6 @@ Dark theme only. Use the tokens in `src/theme/tokens.ts` (`colors`, `typography`
 ### Native code
 
 - Root `android/` and `ios/` are generated and gitignored; configure them through `app.json`.
-- `modules/home-widget/` is a hand-written, Android-only local Expo module (Kotlin) and is the place to edit widget code.
+- `modules/` holds hand-written, Android-only local Expo modules (Kotlin). Widget code lives in `modules/home-widget/`.
 - Widget taps go to JS when the module is alive, otherwise directly to expo-audio's `AudioControlsService` by hardcoded class and action names in `PlayerWidgetUpdater.kt`. Recheck those when upgrading `expo-audio`.
 - Release builds use R8. A new native library may need keep rules in `extraProguardRules` in `app.json`.

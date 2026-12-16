@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
+import { canScheduleExactAlarms } from '../../modules/exact-alarm/src';
 import { t } from '../i18n';
 import { navigationRef } from '../navigation/navigationRef';
 import { ALL_WEEKDAYS, formatClock, useAlarmStore, type Alarm } from '../store/alarmStore';
@@ -350,6 +351,19 @@ export function startAlarmService(): () => void {
     void syncAlarmSchedule();
   });
 
+  // Alarms scheduled before exact timing was allowed stay imprecise until scheduled again.
+  let wasExact = canScheduleExactAlarms();
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') {
+      return;
+    }
+    const isExact = canScheduleExactAlarms();
+    if (isExact !== wasExact) {
+      wasExact = isExact;
+      void syncAlarmSchedule();
+    }
+  });
+
   const unsubLocale = useSettingsStore.subscribe((state, prev) => {
     if (state.locale === prev.locale) {
       return;
@@ -361,6 +375,7 @@ export function startAlarmService(): () => void {
     received.remove();
     response.remove();
     unsubAlarm();
+    appState.remove();
     unsubLocale();
   };
 }

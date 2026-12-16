@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { canScheduleExactAlarms, openExactAlarmSettings } from '../../modules/exact-alarm/src';
 import { EmptyState } from '../components/Feedback';
 import { FilterSheet, type SheetOption } from '../components/FilterSheet';
 import { Icon } from '../components/Icon';
@@ -73,6 +74,17 @@ export function AlarmsScreen() {
     return false;
   };
 
+  /** The alarm still works without this, only less punctually, so it never blocks turning it on. */
+  const promptForExactTiming = () => {
+    if (canScheduleExactAlarms()) {
+      return;
+    }
+    Alert.alert(t('alarm.exactTitle'), t('alarm.exactBody'), [
+      { text: t('alarm.exactLater'), style: 'cancel' },
+      { text: t('alarm.openSettings'), onPress: openExactAlarmSettings },
+    ]);
+  };
+
   const add = async () => {
     if (alarms.length >= MAX_ALARMS) {
       Alert.alert(t('alarm.listTitle'), t('alarm.maxReached', { count: MAX_ALARMS }));
@@ -80,6 +92,7 @@ export function AlarmsScreen() {
     }
     if (await ensurePermission()) {
       setEditingId(addAlarm());
+      promptForExactTiming();
     }
   };
 
@@ -88,6 +101,9 @@ export function AlarmsScreen() {
       return;
     }
     updateAlarm(alarm.id, { enabled });
+    if (enabled) {
+      promptForExactTiming();
+    }
   };
 
   const onSelect = (id: string) => {
