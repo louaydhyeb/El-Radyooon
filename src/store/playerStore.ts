@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { create } from './create';
 import { radioBrowserApi } from '../api/radioBrowserApi';
@@ -254,7 +255,23 @@ export const usePlayerStore = create<PlayerState>()(
         }, BROWSE_COMMIT_MS);
       };
 
+      /**
+       * Android freezes JS timers while the app is off screen, but the player keeps reporting its
+       * status. So the sleep timer is also checked here, and a fade stuck half-way is finished.
+       */
+      const catchUpFrozenTimers = () => {
+        const { sleepTimerEndsAt } = get();
+        if (sleepTimerEndsAt != null && Date.now() >= sleepTimerEndsAt) {
+          get().setSleepTimer(0);
+          void get().pause();
+        }
+        if (fadeTarget != null && AppState.currentState === 'background') {
+          cancelFade();
+        }
+      };
+
       audioService.setStatusHandler((playing, buffering, error) => {
+        catchUpFrozenTimers();
         const hadError = Boolean(error);
         const prev = get();
         const nextError = hadError ? 'unavailable' : playing ? null : prev.error;

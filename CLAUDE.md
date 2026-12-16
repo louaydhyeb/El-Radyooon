@@ -41,6 +41,7 @@ El Radyooon is a live radio app with no backend: stations come from the public R
   - `wantPlaying` is user intent, as opposed to `isPlaying`, the actual status. Anything that stops playback deliberately must clear it, or the dead-stream watchdog will skip to another station.
   - A stream that errors or buffers for 15s triggers auto-skip to the next queue item, then recents, then favorites, up to a limit. Calls made by auto-skip pass `source: 'auto'` so the skip history isn't reset.
   - Tokens invalidate stale ICY polls and volume fades. Preserve the increment-then-compare pattern.
+- Android freezes JS timers while the app is off screen; only native events such as the player's status still arrive. Anything that must happen with the phone locked belongs in `catchUpFrozenTimers()`, as the sleep timer does.
 - `src/services/icy.ts` gets artist/title by polling the stream's ICY metadata separately from the audio player.
 
 `startAlarmService()` (`src/services/alarm.ts`) and `startHomeWidgetSync()` (`src/services/homeWidget.ts`) start in `App.tsx` and work by subscribing to stores. Alarms are repeating local notifications (daily, or weekly per selected day):
