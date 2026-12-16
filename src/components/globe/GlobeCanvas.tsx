@@ -28,7 +28,10 @@ type Props = {
   pulse: SharedValue<number>;
 };
 
-const DOT_DEGREES = 0.62;
+const DOT_DEGREES = 0.3;
+const STAR_DRIFT = 3;
+
+const MAP_RECT = { x: 0, y: 0, ...GLOBE_MAP_SIZE };
 
 export function globeRadius(width: number, height: number, zoom: number): number {
   'worklet';
@@ -36,7 +39,8 @@ export function globeRadius(width: number, height: number, zoom: number): number
 }
 
 export function GlobeCanvas({ view, width, height, sun, target, pulse }: Props) {
-  const map = useImage(require('../../../assets/globe/globe.png'));
+  const land = useImage(require('../../../assets/globe/land.png'));
+  const dots = useImage(require('../../../assets/globe/dots.png'));
   const sunVector = toVector(sun.lat, sun.lng);
   const targetVector = toVector(target?.lat ?? 0, target?.lng ?? 0);
   const targetOn = target ? 1 : 0;
@@ -49,21 +53,33 @@ export function GlobeCanvas({ view, width, height, sun, target, pulse }: Props) 
     const cosPhi = Math.cos(phi);
     const sinLambda = Math.sin(lambda);
     const cosLambda = Math.cos(lambda);
+    const right = [-sinLambda, cosLambda, 0];
+    const up = [-sinPhi * cosLambda, -sinPhi * sinLambda, cosPhi];
+    const forward = [cosPhi * cosLambda, cosPhi * sinLambda, sinPhi];
+    const alongSun = (axis: number[]) =>
+      axis[0] * sunVector[0] + axis[1] * sunVector[1] + axis[2] * sunVector[2];
+    const facingSun = alongSun(forward);
+    const halfwayLength = Math.sqrt(Math.max(1e-4, 2 + 2 * facingSun));
     return {
       size: [width, height],
       radius: globeRadius(width, height, zoom.value),
-      dotDegrees: DOT_DEGREES / Math.pow(zoom.value, 0.8),
-      right: [-sinLambda, cosLambda, 0],
-      up: [-sinPhi * cosLambda, -sinPhi * sinLambda, cosPhi],
-      forward: [cosPhi * cosLambda, cosPhi * sinLambda, sinPhi],
+      dotDegrees: DOT_DEGREES / Math.pow(zoom.value, 0.7),
+      right,
+      up,
+      forward,
       sun: sunVector,
+      // The same for every pixel, so worked out once here rather than in the shader.
+      sunView: [alongSun(right), alongSun(up), facingSun],
+      halfway: forward.map((value, axis) => (value + sunVector[axis]) / halfwayLength),
+      drift: [lambda * STAR_DRIFT, -phi * STAR_DRIFT],
+      crowdGlow: 0.36 / zoom.value,
       target: targetVector,
       targetOn,
       pulse: pulse.value,
     };
   });
 
-  if (!map) {
+  if (!land || !dots) {
     return null;
   }
   return (
@@ -71,12 +87,21 @@ export function GlobeCanvas({ view, width, height, sun, target, pulse }: Props) 
       <Fill>
         <Shader source={globeShader} uniforms={uniforms}>
           <ImageShader
-            image={map}
+            image={land}
             tx="repeat"
             ty="clamp"
             fit="none"
-            rect={{ x: 0, y: 0, ...GLOBE_MAP_SIZE }}
+            rect={MAP_RECT}
             sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.None }}
+          />
+          {/* Holds directions, which must not be blended between pixels. */}
+          <ImageShader
+            image={dots}
+            tx="repeat"
+            ty="clamp"
+            fit="none"
+            rect={MAP_RECT}
+            sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
           />
         </Shader>
       </Fill>

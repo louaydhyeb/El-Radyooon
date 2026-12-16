@@ -65,7 +65,8 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 `GlobeScreen` is a Skia shader (`src/components/globe/globeShader.ts`) driven by Reanimated shared values.
 
-- Places are not drawn one by one: they are baked into `assets/globe/globe.png` as a distance field, and `places.json` holds their names, time zones and station IDs. Regenerate both with `node scripts/build-globe-data.mjs` before a release. `DOT_RANGE` and the texture size must match between the script and the shader.
+- Places are not drawn one by one. `assets/globe/dots.png` stores, per pixel, the direction to the nearest place and must be sampled with `Nearest`; `land.png` stores the distance to the coast and is sampled with `Linear`. `places.json` holds names, time zones and station IDs. Regenerate all three with `node scripts/build-globe-data.mjs` before a release. The `*_RANGE` constants and the map size must match between the script and the shader.
+- Per-pixel work is what costs on phones: compute anything constant across the frame in `GlobeCanvas` and pass it as a uniform.
 - Station details are fetched on arrival (`src/services/globeStations.ts`), with stations from nearby places appended to the queue for dead streams.
 - The globe plays with `source: 'browse'`: a station only reaches recents, song history and the directory's click count after 10 seconds of sound, and auto-skip never leaves its queue.
 - `visit` in `GlobeScreen` is a token like the ones in `playerStore`: touching the globe or leaving invalidates a pending start.

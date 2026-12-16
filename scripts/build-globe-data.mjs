@@ -3,9 +3,12 @@
  *
  *   node scripts/build-globe-data.mjs
  *
- * Writes assets/globe/places.json (where stations are, and which to play there) and
- * assets/globe/globe.png, a lat/lng texture read by the globe shader:
- *   R = land, G = distance to the nearest place, B = how many stations that place has.
+ * Writes to assets/globe/:
+ * - places.json: where stations are, and which to play there.
+ * - dots.png, a lat/lng map read without smoothing. Each pixel points to its nearest place, so the
+ *   shader can draw perfectly round dots at any zoom: R, G = direction, B = size (0 = none near).
+ * - land.png, a lat/lng map read with smoothing: R = signed distance to the coast (128 = coast,
+ *   more = land), G = glow of the stations around.
  *
  * Sources: Radio Browser (stations), Natural Earth (land, countries, cities; public domain),
  * and Google's DSPL country coordinates, which many Radio Browser entries use as a placeholder.
@@ -27,8 +30,10 @@ const CITY_RADIUS_KM = 45;
 const COUNTRY_MARGIN_DEGREES = 1;
 const WIDTH = 2048;
 const HEIGHT = 1024;
-/** Distance encoded as 255 in the green channel. Must match DOT_RANGE in the shader. */
-const DOT_RANGE_DEGREES = 2.55;
+/** Reach of the direction in dots.png and of the distance in land.png. Must match the shader. */
+const DOT_RANGE_DEGREES = 2.5;
+const COAST_RANGE_DEGREES = 1.5;
+const GLOW_DEGREES = 1.1;
 
 const rad = (degrees) => (degrees * Math.PI) / 180;
 
@@ -260,13 +265,51 @@ const json = JSON.stringify({
 });
 writeFileSync(new URL('places.json', OUT), json);
 
-// --- Paint the texture ------------------------------------------------------------------------
+// --- Paint the maps ---------------------------------------------------------------------------
 
-const pixels = new Uint8Array(WIDTH * HEIGHT * 3);
-for (let index = 0; index < WIDTH * HEIGHT; index += 1) {
-  pixels[index * 3 + 1] = 255;
+const TEXEL = 360 / WIDTH;
+const wrap = (x) => ((x % WIDTH) + WIDTH) % WIDTH;
+const byte = (value) => Math.min(255, Math.max(0, Math.round(value)));
+
+/** Calls `visit(index, east, north)` for pixels around a point, with the offset to it in degrees. */
+function around(lat, lng, reach, visit) {
+  const squash = Math.max(0.08, Math.cos(rad(lat)));
+  const rows = Math.ceil(reach / TEXEL) + 1;
+  const columns = Math.min(WIDTH / 2, Math.ceil(reach / TEXEL / squash) + 1);
+  const centreY = Math.floor((90 - lat) / TEXEL);
+  const centreX = Math.floor((lng + 180) / TEXEL);
+  for (let y = Math.max(0, centreY - rows); y <= Math.min(HEIGHT - 1, centreY + rows); y += 1) {
+    const north = lat - (90 - (y + 0.5) * TEXEL);
+    for (let x = centreX - columns; x <= centreX + columns; x += 1) {
+      const east = (lng - (-180 + (x + 0.5) * TEXEL)) * squash;
+      visit(y * WIDTH + wrap(x), east, north);
+    }
+  }
 }
 
+const dots = new Uint8Array(WIDTH * HEIGHT * 3);
+const nearestDot = new Float32Array(WIDTH * HEIGHT).fill(DOT_RANGE_DEGREES);
+const glow = new Float32Array(WIDTH * HEIGHT);
+for (const place of places) {
+  const size = byte(60 + 73 * Math.log10(place.count));
+  around(place.lat, place.lng, DOT_RANGE_DEGREES, (index, east, north) => {
+    const distance = Math.hypot(east, north);
+    if (distance < nearestDot[index]) {
+      nearestDot[index] = distance;
+      dots[index * 3] = byte(128 + (east / DOT_RANGE_DEGREES) * 127);
+      dots[index * 3 + 1] = byte(128 + (north / DOT_RANGE_DEGREES) * 127);
+      dots[index * 3 + 2] = size;
+    }
+  });
+  const weight = 0.35 + 0.3 * Math.log10(place.count);
+  around(place.lat, place.lng, GLOW_DEGREES * 3, (index, east, north) => {
+    glow[index] +=
+      weight * Math.exp(-(east * east + north * north) / (GLOW_DEGREES * GLOW_DEGREES));
+  });
+}
+
+const coverage = new Float32Array(WIDTH * HEIGHT);
+const coast = new Float32Array(WIDTH * HEIGHT).fill(COAST_RANGE_DEGREES);
 const SUBROWS = 4;
 for (const { geometry } of land) {
   for (const rings of polygonsOf(geometry)) {
@@ -284,43 +327,50 @@ for (const { geometry } of land) {
       }
       crossings.sort((a, b) => a - b);
       for (let i = 0; i + 1 < crossings.length; i += 2) {
-        const from = ((crossings[i] + 180) / 360) * WIDTH;
-        const to = ((crossings[i + 1] + 180) / 360) * WIDTH;
+        const from = (crossings[i] + 180) / TEXEL;
+        const to = (crossings[i + 1] + 180) / TEXEL;
         for (let x = Math.max(0, Math.floor(from)); x < Math.min(WIDTH, Math.ceil(to)); x += 1) {
-          const cover = Math.min(to, x + 1) - Math.max(from, x);
-          const at = (Math.floor(row / SUBROWS) * WIDTH + x) * 3;
-          pixels[at] = Math.min(255, pixels[at] + (cover * 255) / SUBROWS);
+          const index = Math.floor(row / SUBROWS) * WIDTH + x;
+          coverage[index] += (Math.min(to, x + 1) - Math.max(from, x)) / SUBROWS;
+        }
+      }
+    }
+    for (const ring of rings) {
+      for (let i = 1; i < ring.length; i += 1) {
+        const [x1, y1] = ring[i - 1];
+        const [x2, y2] = ring[i];
+        // The map's own edges, where polygons are cut, are not coasts.
+        const cut = (Math.abs(x1) > 179.9 && Math.abs(x2) > 179.9) || (y1 < -89 && y2 < -89);
+        if (cut) {
+          continue;
+        }
+        const steps = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.5);
+        for (let step = 0; step < steps; step += 1) {
+          const at = (t) => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+          const [aLng, aLat] = at(step / steps);
+          const [bLng, bLat] = at((step + 1) / steps);
+          const squash = Math.max(0.08, Math.cos(rad(aLat)));
+          const dx = (bLng - aLng) * squash;
+          const dy = bLat - aLat;
+          const length2 = dx * dx + dy * dy || 1e-12;
+          around(aLat, aLng, COAST_RANGE_DEGREES + Math.sqrt(length2), (index, east, north) => {
+            const t = Math.min(1, Math.max(0, -(east * dx + north * dy) / length2));
+            const distance = Math.hypot(east + dx * t, north + dy * t);
+            if (distance < coast[index]) {
+              coast[index] = distance;
+            }
+          });
         }
       }
     }
   }
 }
 
-const texelDegrees = 360 / WIDTH;
-for (const place of places) {
-  const strength = Math.min(255, 90 + 60 * Math.log10(place.count) * 1.1);
-  const rows = Math.ceil(DOT_RANGE_DEGREES / texelDegrees);
-  const centreRow = Math.floor((90 - place.lat) / texelDegrees);
-  const squash = Math.max(0.08, Math.cos(rad(place.lat)));
-  const columns = Math.ceil(rows / squash);
-  const centreColumn = Math.floor((place.lng + 180) / texelDegrees);
-  for (let dy = -rows; dy <= rows; dy += 1) {
-    const y = centreRow + dy;
-    if (y < 0 || y >= HEIGHT) {
-      continue;
-    }
-    const lat = 90 - (y + 0.5) * texelDegrees;
-    for (let dx = -columns; dx <= columns; dx += 1) {
-      const lng = -180 + (centreColumn + dx + 0.5) * texelDegrees;
-      const degrees = (distanceKm(lat, lng, place.lat, place.lng) / 6371) * (180 / Math.PI);
-      const value = Math.round((degrees / DOT_RANGE_DEGREES) * 255);
-      const at = (y * WIDTH + ((((centreColumn + dx) % WIDTH) + WIDTH) % WIDTH)) * 3;
-      if (value < pixels[at + 1]) {
-        pixels[at + 1] = value;
-        pixels[at + 2] = strength;
-      }
-    }
-  }
+const landMap = new Uint8Array(WIDTH * HEIGHT * 3);
+for (let index = 0; index < WIDTH * HEIGHT; index += 1) {
+  const signed = coverage[index] >= 0.5 ? coast[index] : -coast[index];
+  landMap[index * 3] = byte(128 + (signed / COAST_RANGE_DEGREES) * 127);
+  landMap[index * 3 + 1] = byte(255 * (1 - Math.exp(-glow[index] * 0.45)));
 }
 
 function crc32(buffer) {
@@ -343,29 +393,36 @@ function pngChunk(type, data) {
   return chunk;
 }
 
-const header = Buffer.alloc(13);
-header.writeUInt32BE(WIDTH, 0);
-header.writeUInt32BE(HEIGHT, 4);
-header.set([8, 2, 0, 0, 0], 8);
-const stride = WIDTH * 3;
-const filtered = Buffer.alloc((stride + 1) * HEIGHT);
-for (let y = 0; y < HEIGHT; y += 1) {
-  filtered[y * (stride + 1)] = 2; // "Up" filter: neighbouring rows are nearly identical.
-  for (let x = 0; x < stride; x += 1) {
-    const above = y > 0 ? pixels[(y - 1) * stride + x] : 0;
-    filtered[y * (stride + 1) + 1 + x] = pixels[y * stride + x] - above;
+function encodePng(pixels) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(WIDTH, 0);
+  header.writeUInt32BE(HEIGHT, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const stride = WIDTH * 3;
+  const filtered = Buffer.alloc((stride + 1) * HEIGHT);
+  for (let y = 0; y < HEIGHT; y += 1) {
+    filtered[y * (stride + 1)] = 2; // "Up" filter: neighbouring rows are nearly identical.
+    for (let x = 0; x < stride; x += 1) {
+      const above = y > 0 ? pixels[(y - 1) * stride + x] : 0;
+      filtered[y * (stride + 1) + 1 + x] = pixels[y * stride + x] - above;
+    }
   }
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(filtered, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
 }
-const png = Buffer.concat([
-  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  pngChunk('IHDR', header),
-  pngChunk('IDAT', deflateSync(filtered, { level: 9 })),
-  pngChunk('IEND', Buffer.alloc(0)),
-]);
-writeFileSync(new URL('globe.png', OUT), png);
 
+const dotsPng = encodePng(dots);
+const landPng = encodePng(landMap);
+writeFileSync(new URL('dots.png', OUT), dotsPng);
+writeFileSync(new URL('land.png', OUT), landPng);
+
+const kb = (length) => `${Math.round(length / 1024)} KB`;
 console.log(
   `${places.length} places in ${Object.keys(countries).length} countries, ` +
-    `${rejected} stations rejected, places.json ${Math.round(json.length / 1024)} KB, ` +
-    `globe.png ${Math.round(png.length / 1024)} KB`,
+    `${rejected} stations rejected, places.json ${kb(json.length)}, ` +
+    `dots.png ${kb(dotsPng.length)}, land.png ${kb(landPng.length)}`,
 );
