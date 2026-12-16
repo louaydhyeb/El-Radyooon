@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { VolumeBar } from '../components/VolumeBar';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Equalizer } from '../components/Equalizer';
-import { FilterSheet } from '../components/FilterSheet';
+import { FilterSheet, type SheetOption } from '../components/FilterSheet';
 import { Icon } from '../components/Icon';
 import { LiveDot } from '../components/LiveDot';
 import { PressableScale } from '../components/PressableScale';
 import { StationArtwork } from '../components/StationArtwork';
+import { SimilarStationsSheet } from '../components/SimilarStationsSheet';
 import { AddToListSheet } from '../components/StationListSheets';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
@@ -16,6 +17,7 @@ import { audioService } from '../services/audioService';
 import { colors, fonts, shadows } from '../theme/tokens';
 import { formatNowPlaying } from '../services/icy';
 import { countryFlag, formatBitrate, formatCodec, stationLocation } from '../utils/station';
+import { afterSheetCloses } from '../utils/sheet';
 import { SLEEP_TIMER_OPTIONS } from '../utils/constants';
 import { useT } from '../i18n';
 
@@ -37,6 +39,8 @@ export function PlayerScreen() {
   );
   const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
   const [sleepOpen, setSleepOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [similarOpen, setSimilarOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const glowPulse = useMemo(() => new Animated.Value(0), []);
   const liveGlow = useRef(false);
@@ -125,21 +129,25 @@ export function PlayerScreen() {
     });
   };
 
-  const moreOptions = () => {
-    const actions: { text: string; onPress?: () => void; style?: 'cancel' }[] = [
-      { text: t('player.addToList'), onPress: () => setListOpen(true) },
-    ];
-    if (station.homepage) {
-      actions.push({
-        text: t('player.openSite'),
-        onPress: () => void Linking.openURL(station.homepage),
-      });
-    }
-    actions.push(
-      { text: t('player.share'), onPress: () => void shareStation() },
-      { text: t('player.close'), style: 'cancel' },
-    );
-    Alert.alert(station.name, undefined, actions);
+  const moreOptions: SheetOption[] = [
+    { id: 'similar', label: t('player.similar') },
+    { id: 'list', label: t('player.addToList') },
+    ...(station.homepage ? [{ id: 'site', label: t('player.openSite') }] : []),
+    { id: 'share', label: t('player.share') },
+  ];
+
+  const onMoreOption = (id: string) => {
+    afterSheetCloses(() => {
+      if (id === 'similar') {
+        setSimilarOpen(true);
+      } else if (id === 'list') {
+        setListOpen(true);
+      } else if (id === 'site') {
+        void Linking.openURL(station.homepage);
+      } else if (id === 'share') {
+        void shareStation();
+      }
+    });
   };
 
   return (
@@ -167,7 +175,11 @@ export function PlayerScreen() {
           <PressableScale onPress={() => void shareStation()} style={styles.ghostBtn}>
             <Icon name="share" size={20} color={colors.onSurfaceVariant} />
           </PressableScale>
-          <PressableScale onPress={moreOptions} style={styles.ghostBtn}>
+          <PressableScale
+            accessibilityLabel={t('player.moreOptions')}
+            onPress={() => setMoreOpen(true)}
+            style={styles.ghostBtn}
+          >
             <Icon name="more-vert" size={20} color={colors.onSurfaceVariant} />
           </PressableScale>
         </View>
@@ -317,6 +329,16 @@ export function PlayerScreen() {
         onSelect={(id) => setSleepTimer(Number(id))}
         onClose={() => setSleepOpen(false)}
       />
+      <FilterSheet
+        visible={moreOpen}
+        title={station.name}
+        options={moreOptions}
+        onSelect={onMoreOption}
+        onClose={() => setMoreOpen(false)}
+      />
+      {similarOpen ? (
+        <SimilarStationsSheet station={station} onClose={() => setSimilarOpen(false)} />
+      ) : null}
       {listOpen ? (
         <AddToListSheet visible station={station} onClose={() => setListOpen(false)} />
       ) : null}

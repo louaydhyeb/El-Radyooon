@@ -2,6 +2,7 @@ import type {
   ClickResponse,
   CodecInfo,
   CountryInfo,
+  LanguageInfo,
   RadioStation,
   StationSearchParams,
   TagInfo,
@@ -166,6 +167,31 @@ function toSearchBody(params: StationSearchParams): Record<string, string | numb
   return body;
 }
 
+const SIMILAR_LIMIT = 20;
+
+function rankSimilar(source: RadioStation, candidates: RadioStation[]): RadioStation[] {
+  const sourceTags = new Set(source.tags.map((tag) => tag.toLowerCase()));
+  const unique = new Map<string, RadioStation>();
+  for (const candidate of candidates) {
+    if (candidate.stationuuid !== source.stationuuid) {
+      unique.set(candidate.stationuuid, candidate);
+    }
+  }
+  const score = (station: RadioStation) => {
+    const shared = new Set(
+      station.tags.map((tag) => tag.toLowerCase()).filter((tag) => sourceTags.has(tag)),
+    ).size;
+    const language = source.language && station.language === source.language ? 0.6 : 0;
+    const country = source.countrycode && station.countrycode === source.countrycode ? 0.3 : 0;
+    return shared + language + country;
+  };
+  return [...unique.values()]
+    .map((station) => ({ station, score: score(station) }))
+    .sort((a, b) => b.score - a.score || b.station.clickcount - a.station.clickcount)
+    .slice(0, SIMILAR_LIMIT)
+    .map((item) => item.station);
+}
+
 export const radioBrowserApi = {
   async searchStations(params: StationSearchParams = {}): Promise<RadioStation[]> {
     const payload = await request<RawStation[]>('/json/stations/search', {
@@ -188,6 +214,19 @@ export const radioBrowserApi = {
       hidebroken: true,
       limit,
     });
+  },
+
+  async getSimilarStations(station: RadioStation): Promise<RadioStation[]> {
+    const tags = station.tags.slice(0, 2);
+    if (tags.length === 0 && !station.countrycode) {
+      return [];
+    }
+    const searches: StationSearchParams[] =
+      tags.length > 0 ? tags.map((tag) => ({ tag })) : [{ countrycode: station.countrycode }];
+    const results = await Promise.all(
+      searches.map((params) => this.searchStations({ ...params, hidebroken: true, limit: 40 })),
+    );
+    return rankSimilar(station, results.flat());
   },
 
   async getStationByUuid(uuid: string): Promise<RadioStation | null> {
@@ -227,6 +266,13 @@ export const radioBrowserApi = {
       `/json/tags?order=stationcount&reverse=true&limit=${limit}`,
     );
     return payload.filter((tag) => Boolean(tag.name));
+  },
+
+  async getLanguages(): Promise<LanguageInfo[]> {
+    const payload = await request<LanguageInfo[]>('/json/languages?hidebroken=true');
+    return payload
+      .filter((language) => Boolean(language.name))
+      .sort((a, b) => b.stationcount - a.stationcount);
   },
 
   async getCodecs(): Promise<CodecInfo[]> {

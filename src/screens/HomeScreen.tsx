@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { radioBrowserApi } from '../api/radioBrowserApi';
@@ -14,7 +22,7 @@ import { SearchBar } from '../components/SearchBar';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { useRecentsStore } from '../store/recentsStore';
-import { colors, fonts } from '../theme/tokens';
+import { colors, fonts, radii } from '../theme/tokens';
 import type { RadioStation } from '../types/radio';
 import { HOME_GENRES, type HomeGenre } from '../utils/constants';
 import { useT } from '../i18n';
@@ -35,6 +43,7 @@ export function HomeScreen() {
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [surprising, setSurprising] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const recents = useRecentsStore((s) => s.stations);
@@ -94,6 +103,32 @@ export function HomeScreen() {
       void playStation(station, queue);
     }
     navigation.navigate('Player');
+  };
+
+  const surpriseMe = async () => {
+    if (surprising) {
+      return;
+    }
+    setSurprising(true);
+    try {
+      const results = await radioBrowserApi.searchStations({
+        tag: 'tag' in genre ? genre.tag : undefined,
+        countrycode: 'countrycode' in genre ? genre.countrycode : undefined,
+        hidebroken: true,
+        order: 'random',
+        limit: 10,
+      });
+      if (results.length === 0) {
+        Alert.alert(t('home.surprise'), t('home.surpriseError'));
+        return;
+      }
+      void playStation(results[0], results);
+      navigation.navigate('Player');
+    } catch {
+      Alert.alert(t('home.surprise'), t('home.surpriseError'));
+    } finally {
+      setSurprising(false);
+    }
   };
 
   const submitSearch = () => {
@@ -156,6 +191,28 @@ export function HomeScreen() {
             );
           })}
         </ScrollView>
+
+        <PressableScale
+          onPress={() => void surpriseMe()}
+          disabled={surprising}
+          scale={0.98}
+          accessibilityRole="button"
+          style={styles.surprise}
+        >
+          <View style={styles.surpriseIcon}>
+            {surprising ? (
+              <ActivityIndicator size="small" color={colors.onPrimaryFixed} />
+            ) : (
+              <Icon name="casino" size={20} color={colors.onPrimaryFixed} />
+            )}
+          </View>
+          <View style={styles.surpriseText}>
+            <Text style={styles.surpriseTitle}>{t('home.surprise')}</Text>
+            <Text style={styles.surpriseHint} numberOfLines={1}>
+              {t('home.surpriseHint')}
+            </Text>
+          </View>
+        </PressableScale>
 
         <View style={styles.sectionHead}>
           <View>
@@ -293,6 +350,41 @@ const styles = StyleSheet.create({
   },
   chipTextIdle: {
     color: colors.onSurfaceVariant,
+  },
+  surprise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radii.xxl,
+    backgroundColor: colors.surfaceContainerLow,
+    borderWidth: 1,
+    borderColor: colors.limeBorder,
+  },
+  surpriseIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  surpriseText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  surpriseTitle: {
+    fontFamily: fonts.outfit.bold,
+    fontSize: 16,
+    color: colors.onSurface,
+    textAlign: 'left',
+  },
+  surpriseHint: {
+    fontFamily: fonts.hanken.regular,
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+    marginTop: 2,
+    textAlign: 'left',
   },
   sectionHead: {
     flexDirection: 'row',

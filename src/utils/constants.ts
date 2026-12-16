@@ -10,6 +10,9 @@ export const HOME_GENRES = [
 
 export type HomeGenre = (typeof HOME_GENRES)[number];
 
+/** Minimum bitrate choices, in kbps, for the Explore quality filter. */
+export const QUALITY_OPTIONS = [64, 128, 192, 320] as const;
+
 export const SLEEP_TIMER_OPTIONS = [
   { minutes: 0, label: 'Désactiver' },
   { minutes: 15, label: '15 min' },

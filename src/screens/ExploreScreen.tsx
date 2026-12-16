@@ -19,6 +19,7 @@ import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { colors, fonts } from '../theme/tokens';
 import type { RadioStation } from '../types/radio';
+import { QUALITY_OPTIONS } from '../utils/constants';
 import { countryFlag } from '../utils/station';
 import { useT } from '../i18n';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
@@ -30,6 +31,10 @@ type Nav = CompositeNavigationProp<
 
 const PAGE_SIZE = 20;
 
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 export function ExploreScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<TabParamList, 'Explorer'>>();
@@ -40,6 +45,8 @@ export function ExploreScreen() {
   const [countrycode, setCountrycode] = useState(incomingCountry ?? '');
   const [tag, setTag] = useState(incomingTag ?? '');
   const [codec, setCodec] = useState('');
+  const [language, setLanguage] = useState('');
+  const [bitrateMin, setBitrateMin] = useState(0);
   const [hideBroken, setHideBroken] = useState(useSettingsStore.getState().hideBroken);
   const [stations, setStations] = useState<RadioStation[]>([]);
   const [offset, setOffset] = useState(0);
@@ -47,10 +54,15 @@ export function ExploreScreen() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'country' | 'tag' | 'codec' | null>(null);
+  const [sheet, setSheet] = useState<'country' | 'tag' | 'language' | 'quality' | 'codec' | null>(
+    null,
+  );
   const [countries, setCountries] = useState<SheetOption[]>([]);
   const [tags, setTags] = useState<SheetOption[]>([]);
   const [codecs, setCodecs] = useState<SheetOption[]>([]);
+  const [languages, setLanguages] = useState<SheetOption[]>([]);
+  /** Bumped by every new search so responses from superseded ones are dropped. */
+  const searchToken = useRef(0);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const current = usePlayerStore((s) => s.currentStation);
@@ -94,6 +106,12 @@ export function ExploreScreen() {
         })),
       ]);
     });
+    void radioBrowserApi.getLanguages().then((list) => {
+      setLanguages([
+        { id: '', label: t('explore.allLanguages') },
+        ...list.slice(0, 80).map((item) => ({ id: item.name, label: capitalize(item.name) })),
+      ]);
+    });
     void radioBrowserApi.getCodecs().then((list) => {
       setCodecs([
         { id: '', label: t('explore.allCodecs') },
@@ -107,36 +125,47 @@ export function ExploreScreen() {
 
   const fetchPage = useCallback(
     async (nextOffset: number, replace: boolean) => {
+      const token = replace ? (searchToken.current += 1) : searchToken.current;
       try {
         const results = await radioBrowserApi.searchStations({
           name: query.trim() || undefined,
           countrycode: countrycode || undefined,
           tag: tag || undefined,
           codec: codec || undefined,
+          language: language || undefined,
+          bitrateMin: bitrateMin || undefined,
           hidebroken: hideBroken,
           order: query.trim() ? 'name' : 'clickcount',
           reverse: !query.trim(),
           offset: nextOffset,
           limit: PAGE_SIZE,
         });
+        if (token !== searchToken.current) {
+          return;
+        }
         setStations((prev) => (replace ? results : [...prev, ...results]));
         setHasMore(results.length === PAGE_SIZE);
         setOffset(nextOffset);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('explore.searchError'));
+        if (token === searchToken.current) {
+          setError(err instanceof Error ? err.message : t('explore.searchError'));
+        }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (token === searchToken.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [query, countrycode, tag, codec, hideBroken, t],
+    [query, countrycode, tag, codec, language, bitrateMin, hideBroken, t],
   );
 
   useEffect(() => {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
+    searchToken.current += 1;
     debounceRef.current = setTimeout(() => {
       void fetchPage(0, true);
     }, 350);
@@ -166,6 +195,17 @@ export function ExploreScreen() {
     const name = match ? match.label.replace(/^[^\s]+\s/, '') : countrycode;
     return t('explore.country', { name });
   }, [countrycode, countries, t]);
+
+  const qualityOptions = useMemo<SheetOption[]>(
+    () => [
+      { id: '0', label: t('explore.allQualities') },
+      ...QUALITY_OPTIONS.map((count) => ({
+        id: String(count),
+        label: t('explore.qualityValue', { count }),
+      })),
+    ],
+    [t],
+  );
 
   return (
     <View style={styles.screen}>
@@ -200,6 +240,20 @@ export function ExploreScreen() {
           <PressableScale onPress={() => setSheet('tag')} style={styles.filterChip}>
             <Icon name="tune" size={16} color={colors.primaryFixed} />
             <Text style={styles.filterText}>{tag ? tag : t('explore.genre')}</Text>
+          </PressableScale>
+          <PressableScale onPress={() => setSheet('language')} style={styles.filterChip}>
+            <Icon name="translate" size={16} color={colors.primaryFixed} />
+            <Text style={styles.filterText}>
+              {language ? capitalize(language) : t('explore.language')}
+            </Text>
+            <Icon name="expand-more" size={16} color={colors.white50} />
+          </PressableScale>
+          <PressableScale onPress={() => setSheet('quality')} style={styles.filterChip}>
+            <Icon name="high-quality" size={16} color={colors.primaryFixed} />
+            <Text style={styles.filterText}>
+              {bitrateMin ? t('explore.qualityValue', { count: bitrateMin }) : t('explore.quality')}
+            </Text>
+            <Icon name="expand-more" size={16} color={colors.white50} />
           </PressableScale>
           <PressableScale onPress={() => setSheet('codec')} style={styles.filterChip}>
             <Text style={styles.filterText}>
@@ -287,6 +341,22 @@ export function ExploreScreen() {
         options={tags}
         selectedId={tag}
         onSelect={setTag}
+        onClose={() => setSheet(null)}
+      />
+      <FilterSheet
+        visible={sheet === 'language'}
+        title={t('explore.language')}
+        options={languages}
+        selectedId={language}
+        onSelect={setLanguage}
+        onClose={() => setSheet(null)}
+      />
+      <FilterSheet
+        visible={sheet === 'quality'}
+        title={t('explore.quality')}
+        options={qualityOptions}
+        selectedId={String(bitrateMin)}
+        onSelect={(id) => setBitrateMin(Number(id))}
         onClose={() => setSheet(null)}
       />
       <FilterSheet

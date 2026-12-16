@@ -49,6 +49,12 @@ export type TagInfo = {
   stationcount: number;
 };
 
+export type LanguageInfo = {
+  name: string;
+  iso_639: string | null;
+  stationcount: number;
+};
+
 export type CodecInfo = {
   name: string;
   stationcount: number;
