@@ -6,7 +6,7 @@
     <title>El Radyooon — 40 000 radios. Un seul écran.</title>
     <meta
       name="description"
-      content="Faites tourner la Terre et écoutez la radio du monde entier en direct. 40 000+ stations, réveil radio, titres enregistrés. Sans compte, sans pub, sur Google Play."
+      content="Faites tourner la Terre, suivez le lever du soleil et écoutez la radio du monde entier en direct. 40 000+ stations, réveil radio, titres enregistrés. Sans compte, sans pub, sur Google Play."
     />
     <link rel="canonical" href="https://louaydhyeb.github.io/El-Radyooon/" />
     <link rel="icon" href="./assets/icon-96.png" />
@@ -44,7 +44,7 @@
         "@type": "SoftwareApplication",
         "name": "El Radyooon",
         "operatingSystem": "ANDROID",
-        "softwareVersion": "1.3.0",
+        "softwareVersion": "1.3.1",
         "inLanguage": ["fr", "en", "ar"],
         "applicationCategory": "MultimediaApplication",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
@@ -74,6 +74,7 @@
         --card-high: #1f1f23;
         --lime: #c6f340;
         --lime-dim: #abd61f;
+        --dawn: #ffb366;
         --ink: #e4e1e7;
         --muted: #c4c9af;
         --outline: rgba(255, 255, 255, 0.08);
@@ -244,6 +245,25 @@
       .globe canvas:active {
         cursor: grabbing;
       }
+      .sun {
+        margin-top: 14px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 179, 102, 0.4);
+        background: rgba(255, 179, 102, 0.1);
+        color: var(--dawn);
+        font:
+          600 15px/1 Outfit,
+          sans-serif;
+        cursor: pointer;
+      }
+      .sun:hover {
+        background: rgba(255, 179, 102, 0.18);
+      }
+      .spot .kicker.dawn {
+        color: var(--dawn);
+      }
       .spot {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -251,7 +271,7 @@
         align-items: center;
         padding: 36px 0;
       }
-      .spot + .spot .spot-shot {
+      .spot:nth-child(even) .spot-shot {
         order: -1;
       }
       .spot h2 {
@@ -386,7 +406,7 @@
         .spot {
           gap: 28px;
         }
-        .spot + .spot .spot-shot {
+        .spot:nth-child(even) .spot-shot {
           order: 0;
         }
         .globe canvas {
@@ -454,6 +474,9 @@
             <figcaption class="note" data-i18n="globeNote">
               Chaque point est un lieu où une radio émet. Faites-le tourner.
             </figcaption>
+            <button class="sun" id="sun" type="button" data-i18n="sunButton">
+              Où le soleil se lève en ce moment
+            </button>
           </figure>
         </div>
       </section>
@@ -462,7 +485,29 @@
         <div class="wrap">
           <div class="spot">
             <div>
-              <p class="kicker" data-i18n="new">Nouveau dans la 1.3</p>
+              <p class="kicker dawn" data-i18n="new">Nouveau dans la 1.3.1</p>
+              <h2 data-i18n="s0t">Cap sur le soleil</h2>
+              <p data-i18n="s0d">
+                Appuyez sur le bouton soleil et laissez-vous porter : le globe voyage de matin en
+                matin, et une radio locale démarre en fondu à chaque étape. Restez 1, 3 ou 10
+                minutes par lieu, aussi longtemps que vous voulez. Téléphone verrouillé, la radio en
+                cours continue, et le voyage reprend à votre retour.
+              </p>
+            </div>
+            <div class="spot-shot">
+              <img
+                src="./assets/soleil.webp"
+                width="600"
+                height="1206"
+                loading="lazy"
+                alt="Le globe arrêté sur l’Australie au lever du soleil, une radio locale en lecture"
+                data-i18n-alt="sunShotAlt"
+              />
+            </div>
+          </div>
+          <div class="spot">
+            <div>
+              <p class="kicker" data-i18n="globeKicker">À vous de jouer</p>
               <h2 data-i18n="s1t">Le globe en direct</h2>
               <p data-i18n="s1d">
                 Lancez le globe et arrêtez-vous quelque part : une radio de là-bas démarre en fondu,
@@ -483,7 +528,7 @@
           </div>
           <div class="spot">
             <div>
-              <p class="kicker" data-i18n="improved">Amélioré</p>
+              <p class="kicker" data-i18n="improved">Au réveil</p>
               <h2 data-i18n="s2t">Un réveil pour chaque matin</h2>
               <p data-i18n="s2d">
                 Plusieurs réveils, les jours de votre choix, chacun avec sa station. Le volume monte
@@ -533,8 +578,8 @@
             <article class="card">
               <h3 data-i18n="f4t">Un lecteur vivant</h3>
               <p data-i18n="f4d">
-                L’égaliseur suit vraiment le son. Minuterie de sommeil et contrôles sur l’écran
-                verrouillé.
+                L’égaliseur suit vraiment le son. La minuterie de sommeil arrête la radio à l’heure,
+                même téléphone verrouillé.
               </p>
             </article>
             <article class="card">
@@ -589,7 +634,9 @@
         <div class="band">
           <div>
             <h2 data-i18n="bandTitle">Écoutez dès maintenant</h2>
-            <p data-i18n="bandText">Gratuit, sans compte et sans pub.</p>
+            <p data-i18n="bandText">
+              Gratuit, sans compte et sans pub. Un court tutoriel vous guide au premier lancement.
+            </p>
           </div>
           <a
             class="btn"
@@ -630,10 +677,15 @@
           ctaNote: 'Free, on Android',
           globeAlt: 'Globe covered in glowing dots, one for each place with a radio station',
           globeNote: 'Every dot is a place with a radio station. Give it a spin.',
-          new: 'New in 1.3',
+          sunButton: 'Where the sun is rising right now',
+          new: 'New in 1.3.1',
+          s0t: 'Follow the sun',
+          s0d: 'Tap the sun button and sit back: the globe travels from morning to morning, and a local station fades in at every stop. Stay 1, 3 or 10 minutes in each place, for as long as you like. Lock your phone and the current station keeps playing; the trip picks up when you come back.',
+          sunShotAlt: 'The globe stopped on Australia at sunrise with a local station playing',
+          globeKicker: 'Your turn',
           s1t: 'The living globe',
           s1d: 'Spin the globe and stop anywhere: a station from there fades in, with the local time. Over 4,600 places, the real line between day and night, and a dice for going somewhere random.',
-          improved: 'Improved',
+          improved: 'In the morning',
           s2t: 'An alarm for every morning',
           s2d: 'Set several alarms, on the days you choose, each with its own station. The volume rises gently, and snooze gives you ten more minutes. If the app isn’t on screen, tap the notification to start the radio.',
           featuresTitle: 'Built for actually listening',
@@ -644,14 +696,14 @@
           f3t: 'Always something on',
           f3d: 'If a stream stops responding, the app moves to another station. When you open it, your last station is ready.',
           f4t: 'A living player',
-          f4d: 'The equalizer really follows the sound. Sleep timer and lock-screen controls included.',
+          f4d: 'The equalizer really follows the sound. The sleep timer stops the radio on time, even with your phone locked.',
           f5t: 'On your home screen',
           f5d: 'A widget to play or pause the radio without opening the app.',
           f6t: 'Yours, not ours',
           f6d: 'Favorites and history stay on your phone. In French, English and Arabic.',
           shotsTitle: 'The app, for real',
           bandTitle: 'Listen now',
-          bandText: 'Free, no account, no ads.',
+          bandText: 'Free, no account, no ads. A short tutorial shows you around the first time.',
           privacy:
             'No account. No ads. Favorites stay on your phone. Streams come from Radio Browser.',
           globeShotAlt: 'The globe stopped on Italy with a station playing',
@@ -668,10 +720,15 @@
           ctaNote: 'مجاني، على أندرويد',
           globeAlt: 'كرة أرضية تغطيها نقاط مضيئة، نقطة لكل مكان فيه محطة راديو',
           globeNote: 'كل نقطة مكان فيه محطة راديو. جرّب تدويرها.',
-          new: 'جديد في 1.3',
+          sunButton: 'أين تشرق الشمس الآن',
+          new: 'جديد في 1.3.1',
+          s0t: 'رحلة مع الشمس',
+          s0d: 'اضغط زر الشمس واستمتع: تنتقل الكرة الأرضية من صباح إلى صباح، وتبدأ محطة محلية بصوت يرتفع تدريجيًا في كل وجهة. ابقَ دقيقة أو 3 أو 10 دقائق في كل مكان، ما شئت من الوقت. وعند قفل الهاتف تستمر المحطة الحالية، وتُستأنف الرحلة عند عودتك.',
+          sunShotAlt: 'الكرة متوقفة عند أستراليا وقت الشروق مع محطة محلية قيد التشغيل',
+          globeKicker: 'دورك الآن',
           s1t: 'الكرة الأرضية الحيّة',
           s1d: 'أدِر الكرة وتوقّف في أي مكان: تبدأ محطة من هناك بصوت يرتفع تدريجيًا، مع التوقيت المحلي. أكثر من ٤٦٠٠ مكان، والخط الحقيقي بين الليل والنهار، ونرد للذهاب إلى مكان عشوائي.',
-          improved: 'محسَّن',
+          improved: 'في الصباح',
           s2t: 'منبّه لكل صباح',
           s2d: 'عدة منبّهات، في الأيام التي تختارها، ولكل منها محطته. يرتفع الصوت بهدوء، والغفوة تمنحك عشر دقائق إضافية. إذا لم يكن التطبيق ظاهرًا على الشاشة، المس الإشعار لتشغيل الراديو.',
           featuresTitle: 'مصمم للاستماع فعلًا',
@@ -682,14 +739,14 @@
           f3t: 'صوت لا ينقطع',
           f3d: 'إذا توقف البث عن الاستجابة، ينتقل التطبيق إلى محطة أخرى. وعند فتحه تجد آخر محطة استمعت إليها.',
           f4t: 'مشغّل حي',
-          f4d: 'الإيكولايزر يتبع الصوت فعلًا. مع مؤقت نوم وتحكم من شاشة القفل.',
+          f4d: 'الإيكولايزر يتبع الصوت فعلًا. ومؤقت النوم يوقف الراديو في موعده، حتى والهاتف مقفل.',
           f5t: 'على شاشتك الرئيسية',
           f5d: 'ويدجت لتشغيل الراديو أو إيقافه دون فتح التطبيق.',
           f6t: 'بياناتك عندك',
           f6d: 'المفضلة والسجل يبقيان على هاتفك. بالفرنسية والإنجليزية والعربية.',
           shotsTitle: 'التطبيق كما هو',
           bandTitle: 'استمع الآن',
-          bandText: 'مجاني، بدون حساب وبدون إعلانات.',
+          bandText: 'مجاني، بدون حساب وبدون إعلانات. دليل قصير يرشدك عند أول تشغيل.',
           privacy: 'لا حساب. لا إعلانات. المفضلة تبقى على هاتفك. البث يأتي من Radio Browser.',
           globeShotAlt: 'الكرة متوقفة عند إيطاليا مع محطة قيد التشغيل',
           alarmShotAlt: 'ضبط منبّه على الساعة 7:00 كل يوم',
@@ -759,12 +816,49 @@
         const land = toVectors(data.land);
         const places = toVectors(data.places);
 
+        // Where the sun is overhead, to about a degree; same formula as the app.
+        function sunNow() {
+          const now = new Date();
+          const day = (now - Date.UTC(now.getUTCFullYear(), 0, 1)) / 86400000;
+          const turn = (2 * Math.PI) / 365.24;
+          const b = turn * (day - 81);
+          const drift = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+          const minutes = (now % 86400000) / 60000;
+          return {
+            lat: ((23.44 * Math.PI) / 180) * Math.sin(turn * (day - 80.2)),
+            lng: (((720 - minutes - drift) / 4) * Math.PI) / 180,
+          };
+        }
+        // The places the sun is rising on: half of the line between day and night.
+        function dawnLine() {
+          const { lat, lng } = sunNow();
+          const west = [-Math.cos(lng), 0, Math.sin(lng)];
+          const pole = [
+            -Math.sin(lat) * Math.sin(lng),
+            Math.cos(lat),
+            -Math.sin(lat) * Math.cos(lng),
+          ];
+          const line = [];
+          for (let a = -84; a <= 84; a += 3) {
+            const s = Math.sin((a * Math.PI) / 180);
+            const c = Math.cos((a * Math.PI) / 180);
+            line.push(west.map((v, axis) => v * c + pole[axis] * s));
+          }
+          return line;
+        }
+        let dawn = dawnLine();
+        setInterval(() => {
+          dawn = dawnLine();
+        }, 60000);
+
         const still = matchMedia('(prefers-reduced-motion: reduce)');
         const IDLE_SPEED = 0.00012;
         let yaw = -0.2;
         let tilt = 0.5;
         let speed = IDLE_SPEED;
         let drag = null;
+        let flight = null;
+        let restUntil = 0;
         let visible = false;
         let frame = 0;
         let last = 0;
@@ -808,6 +902,33 @@
             }
             ctx.globalAlpha = 1;
           };
+          // Wide faint strokes under a narrow one make the sunrise glow.
+          ctx.save();
+          ctx.clip();
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#ff8a3c';
+          for (const [width, alpha] of [
+            [0.13, 0.05],
+            [0.09, 0.07],
+            [0.055, 0.1],
+            [0.025, 0.16],
+          ]) {
+            ctx.lineWidth = r * width;
+            ctx.globalAlpha = alpha;
+            ctx.beginPath();
+            let on = false;
+            for (const [px, py, pz] of dawn) {
+              const z1 = pz * cy - px * sy;
+              const shown = py * st + z1 * ct > 0;
+              const x = c + (px * cy + pz * sy) * r;
+              const y = c - (py * ct - z1 * st) * r;
+              if (shown && on) ctx.lineTo(x, y);
+              else if (shown) ctx.moveTo(x, y);
+              on = shown;
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
           dots(land, '#7f9a8c', size / 260, 0.4);
           dots(places, '#c6f340', size / 230, 0.95);
         }
@@ -815,13 +936,22 @@
         function tick(now) {
           const dt = Math.min(50, now - last);
           last = now;
-          if (!drag) {
-            const rest = still.matches ? 0 : IDLE_SPEED;
+          if (flight) {
+            const t = Math.min(1, (now - flight.start) / flight.ms);
+            const ease = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+            yaw = flight.yaw + flight.turn * ease;
+            tilt = flight.tilt + (flight.toTilt - flight.tilt) * ease;
+            if (t === 1) {
+              flight = null;
+              restUntil = now + 6000;
+            }
+          } else if (!drag) {
+            const rest = still.matches || now < restUntil ? 0 : IDLE_SPEED;
             speed = rest + (speed - rest) * Math.exp(-dt / 600);
             yaw -= speed * dt;
           }
           draw();
-          const moving = drag || !still.matches || Math.abs(speed) > 0.00001;
+          const moving = drag || flight || !still.matches || Math.abs(speed) > 0.00001;
           frame = visible && moving ? requestAnimationFrame(tick) : 0;
         }
         function wake() {
@@ -833,6 +963,24 @@
         canvas.addEventListener('pointerdown', (e) => {
           canvas.setPointerCapture(e.pointerId);
           drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+          speed = 0;
+          flight = null;
+          wake();
+        });
+        document.getElementById('sun').addEventListener('click', () => {
+          // Sunrise at the equator, then a little further south or north with the season.
+          const { lat, lng } = sunNow();
+          const full = 2 * Math.PI;
+          const to = -(lng - Math.PI / 2);
+          const turn = ((((to - yaw + Math.PI) % full) + full) % full) - Math.PI;
+          flight = {
+            start: performance.now(),
+            ms: still.matches ? 1 : 1600,
+            yaw,
+            turn,
+            tilt,
+            toTilt: lat * 0.6,
+          };
           speed = 0;
           wake();
         });
