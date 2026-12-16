@@ -111,12 +111,9 @@ export function HomeScreen() {
     }
     setSurprising(true);
     try {
-      const results = await radioBrowserApi.searchStations({
+      const results = await radioBrowserApi.getRandomStations({
         tag: 'tag' in genre ? genre.tag : undefined,
         countrycode: 'countrycode' in genre ? genre.countrycode : undefined,
-        hidebroken: true,
-        order: 'random',
-        limit: 10,
       });
       if (results.length === 0) {
         Alert.alert(t('home.surprise'), t('home.surpriseError'));

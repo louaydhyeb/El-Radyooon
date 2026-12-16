@@ -216,6 +216,21 @@ export const radioBrowserApi = {
     });
   },
 
+  async getRandomStations(
+    params: Pick<StationSearchParams, 'tag' | 'countrycode'>,
+    count = 10,
+  ): Promise<RadioStation[]> {
+    // Servers cache "random" results per query, so vary the limit to get a fresh draw.
+    const limit = count + Math.floor(Math.random() * 90);
+    const stations = await this.searchStations({
+      ...params,
+      hidebroken: true,
+      order: 'random',
+      limit,
+    });
+    return shuffle(stations).slice(0, count);
+  },
+
   async getSimilarStations(station: RadioStation): Promise<RadioStation[]> {
     const tags = station.tags.slice(0, 2);
     if (tags.length === 0 && !station.countrycode) {
