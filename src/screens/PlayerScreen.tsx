@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { VolumeBar } from '../components/VolumeBar';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,9 +11,11 @@ import { PressableScale } from '../components/PressableScale';
 import { StationArtwork } from '../components/StationArtwork';
 import { SimilarStationsSheet } from '../components/SimilarStationsSheet';
 import { AddToListSheet } from '../components/StationListSheets';
+import { useAlarmStore } from '../store/alarmStore';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { songKey, useSongsStore } from '../store/songsStore';
+import { SNOOZE_MINUTES, snoozeAlarm } from '../services/alarm';
 import { audioService } from '../services/audioService';
 import { colors, fonts, shadows } from '../theme/tokens';
 import { formatNowPlaying } from '../services/icy';
@@ -43,6 +45,7 @@ export function PlayerScreen() {
     nowPlaying ? s.liked.some((item) => songKey(item) === songKey(nowPlaying)) : false,
   );
   const toggleLiked = useSongsStore((s) => s.toggleLiked);
+  const ringingId = useAlarmStore((s) => s.ringingId);
   const [sleepOpen, setSleepOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [similarOpen, setSimilarOpen] = useState(false);
@@ -332,13 +335,27 @@ export function PlayerScreen() {
         </View>
 
         <View style={styles.castWrap}>
-          <View style={styles.cast}>
-            <Icon name="headset" size={16} color={colors.primaryFixed} />
-            <Text style={styles.castText}>
-              {sleepTimerEndsAt ? t('player.sleepActive') : t('player.output')}
-            </Text>
-            <Icon name="expand-less" size={14} color={colors.white60} />
-          </View>
+          {ringingId ? (
+            <PressableScale
+              onPress={() =>
+                void snoozeAlarm(ringingId).catch(() =>
+                  Alert.alert(t('alarm.title'), t('alarm.snoozeFailed')),
+                )
+              }
+              style={styles.snooze}
+            >
+              <Icon name="snooze" size={18} color={colors.onPrimaryFixed} />
+              <Text style={styles.snoozeText}>{t('alarm.snooze', { count: SNOOZE_MINUTES })}</Text>
+            </PressableScale>
+          ) : (
+            <View style={styles.cast}>
+              <Icon name="headset" size={16} color={colors.primaryFixed} />
+              <Text style={styles.castText}>
+                {sleepTimerEndsAt ? t('player.sleepActive') : t('player.output')}
+              </Text>
+              <Icon name="expand-less" size={14} color={colors.white60} />
+            </View>
+          )}
         </View>
       </View>
 
@@ -662,6 +679,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
     borderWidth: 1,
     borderColor: colors.white05,
+  },
+  snooze: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: 99,
+    backgroundColor: colors.primaryFixed,
+  },
+  snoozeText: {
+    fontFamily: fonts.hanken.bold,
+    fontSize: 14,
+    color: colors.onPrimaryFixed,
   },
   castText: {
     fontFamily: fonts.hanken.medium,

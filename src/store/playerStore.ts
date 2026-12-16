@@ -6,6 +6,7 @@ import { audioService } from '../services/audioService';
 import { fetchNowPlaying, type NowPlaying } from '../services/icy';
 import type { RadioStation } from '../types/radio';
 import { streamUrl } from '../utils/station';
+import { useAlarmStore } from './alarmStore';
 import { useFavoritesStore } from './favoritesStore';
 import { useRecentsStore } from './recentsStore';
 import { useSongsStore } from './songsStore';
@@ -30,7 +31,9 @@ type PlayerState = {
   playNext: () => Promise<void>;
   playPrevious: () => Promise<void>;
   setVolume: (volume: number) => Promise<void>;
-  fadeToVolume: (target: number, durationMs?: number) => Promise<void>;
+  pause: () => Promise<void>;
+  /** Starts silent and ramps up to the user's volume. Used by the alarm. */
+  playWithFadeIn: (station: RadioStation, queue?: RadioStation[]) => Promise<void>;
   setSleepTimer: (minutes: number) => void;
   clearError: () => void;
 };
@@ -38,6 +41,10 @@ type PlayerState = {
 const ICY_POLL_MS = 18_000;
 const DEAD_STREAM_MS = 15_000;
 const MAX_AUTO_SKIPS = 6;
+const FADE_IN_MS = 10_000;
+const FADE_STEPS = 16;
+const MIN_FADE_TARGET = 0.08;
+const DEFAULT_VOLUME = 0.72;
 
 let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
 let icyTimer: ReturnType<typeof setInterval> | null = null;
@@ -45,6 +52,8 @@ let icyAbort: AbortController | null = null;
 let icyToken = 0;
 let deadWatch: ReturnType<typeof setTimeout> | null = null;
 let fadeToken = 0;
+/** The user's real volume while a fade-in temporarily lowers it. */
+let fadeTarget: number | null = null;
 let wantPlaying = false;
 let autoNextLock = false;
 const deadSkip = new Set<string>();
@@ -226,6 +235,18 @@ export const usePlayerStore = create<PlayerState>()(
         }
       });
 
+      /** Ends any fade-in and puts the user's volume back. */
+      const cancelFade = () => {
+        fadeToken += 1;
+        if (fadeTarget == null) {
+          return;
+        }
+        const volume = fadeTarget;
+        fadeTarget = null;
+        set({ volume });
+        void audioService.setVolume(volume);
+      };
+
       const shift = async (delta: number) => {
         const { queue, currentStation } = get();
         if (!currentStation || queue.length === 0) {
@@ -246,15 +267,17 @@ export const usePlayerStore = create<PlayerState>()(
         queue: [],
         isPlaying: false,
         isBuffering: false,
-        volume: 0.72,
+        volume: DEFAULT_VOLUME,
         error: null,
         nowPlaying: null,
         sleepTimerEndsAt: null,
 
         playStation: async (station, queue, source = 'user') => {
-          fadeToken += 1;
           wantPlaying = true;
+          // An auto-skip keeps the fade-in going, so an alarm stays audible on the next station.
           if (source !== 'auto') {
+            cancelFade();
+            useAlarmStore.getState().setRinging(null);
             deadSkip.clear();
           }
           clearDeadWatch();
@@ -273,6 +296,9 @@ export const usePlayerStore = create<PlayerState>()(
           try {
             await audioService.play(streamUrl(station), lockScreenFor(station));
             await audioService.setVolume(get().volume);
+            if (!wantPlaying || get().currentStation?.stationuuid !== station.stationuuid) {
+              return;
+            }
             startIcy(station);
           } catch {
             set({
@@ -291,12 +317,7 @@ export const usePlayerStore = create<PlayerState>()(
           }
           try {
             if (isPlaying) {
-              wantPlaying = false;
-              clearDeadWatch();
-              stopIcy();
-              fadeToken += 1;
-              await audioService.pause();
-              set({ isPlaying: false, isBuffering: false });
+              await get().pause();
             } else {
               wantPlaying = true;
               if (!audioService.isReady()) {
@@ -312,29 +333,47 @@ export const usePlayerStore = create<PlayerState>()(
           }
         },
 
+        pause: async () => {
+          wantPlaying = false;
+          clearDeadWatch();
+          stopIcy();
+          useAlarmStore.getState().setRinging(null);
+          await audioService.pause();
+          cancelFade();
+          set({ isPlaying: false, isBuffering: false });
+        },
+
         playNext: () => shift(1),
         playPrevious: () => shift(-1),
 
         setVolume: async (volume) => {
           fadeToken += 1;
+          fadeTarget = null;
           set({ volume });
           await audioService.setVolume(volume);
         },
 
-        fadeToVolume: async (target, durationMs = 10_000) => {
-          const token = (fadeToken += 1);
-          const steps = 16;
-          const clamped = Math.min(1, Math.max(0, target));
-          await audioService.setVolume(0);
+        playWithFadeIn: async (station, queue) => {
+          cancelFade();
+          const current = get().volume;
+          const target = current > MIN_FADE_TARGET ? current : DEFAULT_VOLUME;
           set({ volume: 0 });
-          for (let step = 1; step <= steps; step += 1) {
-            await delay(durationMs / steps);
+          const started = get().playStation(station, queue);
+          // playStation cancels fades as it starts, so claim this one right after.
+          const token = fadeToken;
+          fadeTarget = target;
+          await started;
+          for (let step = 1; step <= FADE_STEPS; step += 1) {
             if (token !== fadeToken) {
               return;
             }
-            const volume = (clamped * step) / steps;
-            await audioService.setVolume(volume);
+            const volume = (target * step) / FADE_STEPS;
             set({ volume });
+            await audioService.setVolume(volume);
+            await delay(FADE_IN_MS / FADE_STEPS);
+          }
+          if (token === fadeToken) {
+            fadeTarget = null;
           }
         },
 
@@ -348,12 +387,8 @@ export const usePlayerStore = create<PlayerState>()(
           set({ sleepTimerEndsAt: endsAt });
           sleepTimerHandle = setTimeout(
             () => {
-              wantPlaying = false;
-              clearDeadWatch();
-              stopIcy();
-              fadeToken += 1;
-              void audioService.pause();
-              set({ isPlaying: false, sleepTimerEndsAt: null });
+              set({ sleepTimerEndsAt: null });
+              void get().pause();
             },
             minutes * 60 * 1000,
           );
@@ -368,7 +403,8 @@ export const usePlayerStore = create<PlayerState>()(
       partialize: (state) => ({
         currentStation: state.currentStation,
         queue: state.queue,
-        volume: state.volume,
+        // Never persist a half-finished fade-in as the user's volume.
+        volume: fadeTarget ?? state.volume,
       }),
     },
   ),

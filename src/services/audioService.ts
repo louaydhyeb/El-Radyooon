@@ -182,6 +182,8 @@ class AudioService {
   }
 
   async pause() {
+    // Cancels a play() still waiting on audio setup, which would otherwise start after this.
+    this.loadToken += 1;
     this.player?.pause();
   }
 

@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm start                                  # Metro
 npx expo run:android --device Pixel_10_Pro # native build (recommended way to run)
 npx expo run:ios
+npx expo prebuild -p android                # recreates android/; needed after app.json changes
 npm run lint                               # ESLint, including Prettier as errors
 npm run lint -- --fix
 npx tsc --noEmit
@@ -36,13 +37,18 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 `playerStore` → `audioService` → `expo-audio`. UI, the alarm and the widget should all go through `usePlayerStore`, never drive playback through `audioService` directly.
 
 - `src/services/audioService.ts` is a singleton holding one reused `AudioPlayer`. It reports status back through a single handler registered by `playerStore`. Lock-screen metadata and PCM sampling for the equalizer also live here; components subscribe with `subscribeSpectrum`. On Android, sampling requires the record-audio permission.
-- `src/store/playerStore.ts` is the orchestrator. Beyond its Zustand state, it keeps module-level variables (`wantPlaying`, `deadSkip`, `autoNextLock`, `icyToken`, `fadeToken`) that coordinate async work:
+- `src/store/playerStore.ts` is the orchestrator. Beyond its Zustand state, it keeps module-level variables (`wantPlaying`, `deadSkip`, `autoNextLock`, `icyToken`, `fadeToken`, `fadeTarget`) that coordinate async work:
   - `wantPlaying` is user intent, as opposed to `isPlaying`, the actual status. Anything that stops playback deliberately must clear it, or the dead-stream watchdog will skip to another station.
   - A stream that errors or buffers for 15s triggers auto-skip to the next queue item, then recents, then favorites, up to a limit. Calls made by auto-skip pass `source: 'auto'` so the skip history isn't reset.
   - Tokens invalidate stale ICY polls and volume fades. Preserve the increment-then-compare pattern.
 - `src/services/icy.ts` gets artist/title by polling the stream's ICY metadata separately from the audio player.
 
-`startAlarmService()` (`src/services/alarm.ts`) and `startHomeWidgetSync()` (`src/services/homeWidget.ts`) start in `App.tsx` and work by subscribing to stores. The alarm is a daily local notification; playback starts when the app receives it or the user taps it, after waiting for stores to hydrate.
+`startAlarmService()` (`src/services/alarm.ts`) and `startHomeWidgetSync()` (`src/services/homeWidget.ts`) start in `App.tsx` and work by subscribing to stores. Alarms are repeating local notifications (daily, or weekly per selected day):
+
+- Any change to `alarmStore.alarms` reschedules everything through `syncAlarmSchedule()`, which runs serially and must keep a pending snooze.
+- On Android, `expo-notifications` only notifies JS while the app is on screen. Otherwise playback starts when the user taps the notification.
+- Android 14+ doesn't grant exact-alarm permission by default, so alarms may be delivered late (up to about an hour) until the user allows it.
+- `playerStore.playWithFadeIn()` temporarily lowers the volume; `fadeTarget` holds the user's real one. Stop playback with `pause()`, which restores it.
 
 ### Stores
 
@@ -53,7 +59,7 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 ### Radio Browser API
 
-`src/api/radioBrowserApi.ts` discovers servers, shuffles them, and tries each in turn for every request. Raw responses are converted by `mapStation` to the camelCase-ish `RadioStation` type (`src/types/radio.ts`); get the playable URL with `streamUrl()` from `src/utils/station.ts`.
+`src/api/radioBrowserApi.ts` discovers servers, shuffles them, and tries each in turn for every request. Raw responses are converted by `mapStation` to the camelCase-ish `RadioStation` type (`src/types/radio.ts`). Servers cache results per query, even for `order: 'random'`; use `getRandomStations()` for a fresh draw. Get the playable URL with `streamUrl()` from `src/utils/station.ts`.
 
 ### i18n
 

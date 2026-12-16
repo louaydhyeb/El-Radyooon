@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../components/BottomNav';
 import { MiniPlayer } from '../components/MiniPlayer';
+import { AlarmsScreen } from '../screens/AlarmsScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -100,6 +101,7 @@ export function RootNavigator() {
           options={{ animation: 'slide_from_bottom', presentation: 'fullScreenModal' }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="Alarms" component={AlarmsScreen} />
         <Stack.Screen name="Songs" component={SongsScreen} />
       </Stack.Navigator>
     </NavigationContainer>

@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { t } from '../i18n';
 import { navigationRef } from '../navigation/navigationRef';
-import { useAlarmStore, formatClock } from '../store/alarmStore';
+import { ALL_WEEKDAYS, formatClock, useAlarmStore, type Alarm } from '../store/alarmStore';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { useRecentsStore } from '../store/recentsStore';
@@ -11,10 +11,23 @@ import type { RadioStation } from '../types/radio';
 
 export const ALARM_TYPE = 'el-radyooon-alarm';
 export const ALARM_CHANNEL = 'el-radyooon-alarm';
-const ALARM_ID = 'el-radyooon-alarm';
+export const SNOOZE_MINUTES = 10;
+
+/** Fixed identifier used before several alarms were supported. */
+const LEGACY_ALARM_ID = 'el-radyooon-alarm';
+const SNOOZE_ID = 'el-radyooon-alarm-snooze';
+/** expo-notifications does not allow ":" or "-" in category identifiers. */
+const ALARM_CATEGORY = 'elRadyooonAlarm';
+const SNOOZE_ACTION = 'snooze';
+const MINUTE_MS = 60 * 1000;
+const FIRE_MAX_AGE_MS = 3 * MINUTE_MS;
+const SNOOZE_MAX_AGE_MS = 30 * MINUTE_MS;
 
 let lastFireAt = 0;
-let lastResponseId: string | null = null;
+let lastResponseKey: string | null = null;
+/** Bumped by a snooze so an alarm still getting ready does not start afterwards. */
+let fireToken = 0;
+let syncQueue: Promise<void> = Promise.resolve();
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
@@ -32,8 +45,29 @@ function isAlarmNotification(data: unknown): boolean {
   return Boolean(data && typeof data === 'object' && 'type' in data && data.type === ALARM_TYPE);
 }
 
+function alarmIdOf(data: unknown): string | null {
+  return data && typeof data === 'object' && 'alarmId' in data && typeof data.alarmId === 'string'
+    ? data.alarmId
+    : null;
+}
+
+function findAlarm(alarmId: string | null): Alarm | null {
+  const { alarms } = useAlarmStore.getState();
+  if (alarmId) {
+    return alarms.find((alarm) => alarm.id === alarmId) ?? null;
+  }
+  // Notifications delivered before the update carry no alarm id.
+  return alarms.find((alarm) => alarm.enabled) ?? null;
+}
+
 function waitHydrated(): Promise<void> {
-  const stores = [useAlarmStore, usePlayerStore, useFavoritesStore, useRecentsStore] as const;
+  const stores = [
+    useAlarmStore,
+    usePlayerStore,
+    useFavoritesStore,
+    useRecentsStore,
+    useSettingsStore,
+  ] as const;
   return Promise.all(
     stores.map(
       (store) =>
@@ -50,8 +84,7 @@ function waitHydrated(): Promise<void> {
   ).then(() => undefined);
 }
 
-function resolveAlarmStation(): RadioStation | null {
-  const { stationUuid } = useAlarmStore.getState();
+function resolveAlarmStation(stationUuid: string | null): RadioStation | null {
   const current = usePlayerStore.getState().currentStation;
   const recents = useRecentsStore.getState().stations;
   const favorites = useFavoritesStore.getState().stations;
@@ -76,7 +109,6 @@ async function ensureAndroidChannel() {
   await Notifications.setNotificationChannelAsync(ALARM_CHANNEL, {
     name: t('alarm.title'),
     importance: Notifications.AndroidImportance.MAX,
-    sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     bypassDnd: false,
@@ -97,115 +129,222 @@ export async function requestAlarmPermission(): Promise<boolean> {
   return true;
 }
 
-export async function syncAlarmSchedule() {
-  await Notifications.cancelScheduledNotificationAsync(ALARM_ID).catch(() => undefined);
-  const { enabled, hour, minute, stationUuid } = useAlarmStore.getState();
-  if (!enabled) {
-    return;
-  }
-  const station = resolveAlarmStation();
-  const time = formatClock(hour, minute);
-  const body = station
-    ? t('alarm.notificationBody', { name: station.name, time })
-    : t('alarm.notificationBodyGeneric', { time });
-  await ensureAndroidChannel();
-  await Notifications.scheduleNotificationAsync({
-    identifier: ALARM_ID,
-    content: {
-      title: t('alarm.notificationTitle'),
-      body,
-      sound: true,
-      data: { type: ALARM_TYPE, stationUuid },
-      ...(Platform.OS === 'android'
-        ? { channelId: ALARM_CHANNEL, priority: Notifications.AndroidNotificationPriority.MAX }
-        : {}),
-      ...(Platform.OS === 'ios' ? { interruptionLevel: 'timeSensitive' as const } : {}),
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      ...(Platform.OS === 'android' ? { channelId: ALARM_CHANNEL } : {}),
-    },
-  });
+function alarmContent(alarm: Alarm, time: string): Notifications.NotificationContentInput {
+  const station = resolveAlarmStation(alarm.stationUuid);
+  return {
+    title: t('alarm.notificationTitle'),
+    body: station
+      ? t('alarm.notificationBody', { name: station.name, time })
+      : t('alarm.notificationBodyGeneric', { time }),
+    sound: true,
+    categoryIdentifier: ALARM_CATEGORY,
+    data: { type: ALARM_TYPE, alarmId: alarm.id },
+    ...(Platform.OS === 'android'
+      ? { priority: Notifications.AndroidNotificationPriority.MAX }
+      : {}),
+    ...(Platform.OS === 'ios' ? { interruptionLevel: 'timeSensitive' as const } : {}),
+  };
 }
 
-export async function fireAlarm() {
+const androidChannel = Platform.OS === 'android' ? { channelId: ALARM_CHANNEL } : {};
+
+async function scheduleAlarm(alarm: Alarm) {
+  const { hour, minute, weekdays } = alarm;
+  const content = alarmContent(alarm, formatClock(hour, minute));
+  const identifier = `${ALARM_TYPE}-${alarm.id}`;
+  if (weekdays.length === ALL_WEEKDAYS.length) {
+    await Notifications.scheduleNotificationAsync({
+      identifier,
+      content,
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute,
+        ...androidChannel,
+      },
+    });
+    return;
+  }
+  for (const weekday of weekdays) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: `${identifier}-${weekday}`,
+      content,
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+        weekday,
+        hour,
+        minute,
+        ...androidChannel,
+      },
+    });
+  }
+}
+
+async function runSync() {
+  await waitHydrated();
+  const enabled = useAlarmStore.getState().alarms.filter((alarm) => alarm.enabled);
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const request of scheduled) {
+    const isLegacy = request.identifier === LEGACY_ALARM_ID;
+    if (!isLegacy && !isAlarmNotification(request.content.data)) {
+      continue;
+    }
+    const alarmId = alarmIdOf(request.content.data);
+    const keepSnooze =
+      request.identifier === SNOOZE_ID && enabled.some((alarm) => alarm.id === alarmId);
+    if (!keepSnooze) {
+      await Notifications.cancelScheduledNotificationAsync(request.identifier);
+    }
+  }
+  if (enabled.length === 0) {
+    return;
+  }
+  await ensureAndroidChannel();
+  await Notifications.setNotificationCategoryAsync(ALARM_CATEGORY, [
+    {
+      identifier: SNOOZE_ACTION,
+      buttonTitle: t('alarm.snooze', { count: SNOOZE_MINUTES }),
+      // JS is not guaranteed to run in the background once the app has been closed.
+      options: { opensAppToForeground: true },
+    },
+  ]);
+  for (const alarm of enabled) {
+    await scheduleAlarm(alarm);
+  }
+}
+
+/** Runs one at a time, so overlapping edits cannot leave duplicate notifications behind. */
+export function syncAlarmSchedule(): Promise<void> {
+  syncQueue = syncQueue.then(runSync).catch((error) => {
+    console.warn('Alarm scheduling failed', error);
+  });
+  return syncQueue;
+}
+
+/** When a notification launches the app, the alarm can fire before navigation is mounted. */
+function openPlayer(attempts = 20) {
+  if (navigationRef.isReady()) {
+    navigationRef.navigate('Player');
+  } else if (attempts > 0) {
+    setTimeout(() => openPlayer(attempts - 1), 250);
+  }
+}
+
+export async function fireAlarm(alarmId: string | null) {
   const now = Date.now();
   if (now - lastFireAt < 30_000) {
     return;
   }
   lastFireAt = now;
+  const token = (fireToken += 1);
   await waitHydrated();
-  if (!useAlarmStore.getState().enabled) {
+  const alarm = findAlarm(alarmId);
+  if (token !== fireToken || !alarm?.enabled) {
     return;
   }
-  const station = resolveAlarmStation();
+  const station = resolveAlarmStation(alarm.stationUuid);
   if (!station) {
     return;
   }
   const player = usePlayerStore.getState();
+  if (player.currentStation?.stationuuid === station.stationuuid && player.isPlaying) {
+    useAlarmStore.getState().setRinging(alarm.id);
+    openPlayer();
+    return;
+  }
   const queue = player.queue.some((item) => item.stationuuid === station.stationuuid)
     ? player.queue
     : [station, ...player.queue];
-  const targetVolume = player.volume > 0.08 ? player.volume : 0.72;
-  if (player.currentStation?.stationuuid === station.stationuuid && player.isPlaying) {
-    if (navigationRef.isReady()) {
-      navigationRef.navigate('Player');
-    }
+  const playing = player.playWithFadeIn(station, queue);
+  // Starting a station clears the ringing alarm, so mark it once playback has been requested.
+  useAlarmStore.getState().setRinging(alarm.id);
+  openPlayer();
+  await playing;
+}
+
+async function dismissAlarmNotifications() {
+  const presented = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(
+    presented
+      .filter((item) => isAlarmNotification(item.request.content.data))
+      .map((item) => Notifications.dismissNotificationAsync(item.request.identifier)),
+  );
+}
+
+export async function snoozeAlarm(alarmId: string | null) {
+  fireToken += 1;
+  await waitHydrated();
+  const alarm = findAlarm(alarmId);
+  if (!alarm?.enabled) {
+    await usePlayerStore.getState().pause();
     return;
   }
-  await player.setVolume(0);
-  await usePlayerStore.getState().playStation(station, queue);
-  await usePlayerStore.getState().fadeToVolume(targetVolume);
-  if (navigationRef.isReady()) {
-    navigationRef.navigate('Player');
+  const date = new Date(Date.now() + SNOOZE_MINUTES * MINUTE_MS);
+  const time = formatClock(date.getHours(), date.getMinutes());
+  // Schedule before stopping the radio: if this fails, the alarm keeps playing.
+  await ensureAndroidChannel();
+  await Notifications.scheduleNotificationAsync({
+    identifier: SNOOZE_ID,
+    content: alarmContent(alarm, time),
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date,
+      ...androidChannel,
+    },
+  });
+  await usePlayerStore.getState().pause();
+  await dismissAlarmNotifications().catch(() => undefined);
+  Alert.alert(t('alarm.snoozedTitle'), t('alarm.snoozedBody', { time }));
+}
+
+function handleResponse(event: Notifications.NotificationResponse, maxAge?: number) {
+  const { request, date } = event.notification;
+  if (!isAlarmNotification(request.content.data)) {
+    return;
   }
+  // Repeating alarms reuse their identifier, so the date tells one day's tap from the next.
+  const key = `${request.identifier}|${date}|${event.actionIdentifier}`;
+  if (key === lastResponseKey) {
+    return;
+  }
+  const isSnooze = event.actionIdentifier === SNOOZE_ACTION;
+  if (maxAge != null) {
+    const occurredAt = date < 1e12 ? date * 1000 : date;
+    if (Date.now() - occurredAt > (isSnooze ? SNOOZE_MAX_AGE_MS : maxAge)) {
+      return;
+    }
+  }
+  lastResponseKey = key;
+  const alarmId = alarmIdOf(request.content.data);
+  if (isSnooze) {
+    void snoozeAlarm(alarmId).catch((error) => console.warn('Snooze failed', error));
+    return;
+  }
+  void fireAlarm(alarmId);
 }
 
 export function startAlarmService(): () => void {
-  void waitHydrated().then(() => {
-    void syncAlarmSchedule();
-  });
+  void syncAlarmSchedule();
 
   const received = Notifications.addNotificationReceivedListener((notification) => {
-    if (isAlarmNotification(notification.request.content.data)) {
-      void fireAlarm();
+    const { data } = notification.request.content;
+    if (isAlarmNotification(data)) {
+      void fireAlarm(alarmIdOf(data));
     }
   });
 
-  const response = Notifications.addNotificationResponseReceivedListener((event) => {
-    if (event.notification.request.identifier === lastResponseId) {
-      return;
-    }
-    lastResponseId = event.notification.request.identifier;
-    if (isAlarmNotification(event.notification.request.content.data)) {
-      void fireAlarm();
-    }
-  });
+  const response = Notifications.addNotificationResponseReceivedListener((event) =>
+    handleResponse(event),
+  );
 
-  void Notifications.getLastNotificationResponseAsync().then((event) => {
-    if (!event || event.notification.request.identifier === lastResponseId) {
-      return;
-    }
-    const stamp = event.notification.date;
-    const occurredAt = stamp < 1e12 ? stamp * 1000 : stamp;
-    if (Date.now() - occurredAt > 3 * 60 * 1000) {
-      return;
-    }
-    if (isAlarmNotification(event.notification.request.content.data)) {
-      lastResponseId = event.notification.request.identifier;
-      void fireAlarm();
-    }
-  });
+  // The response that launched the app can predate the listener above.
+  const launchResponse = Notifications.getLastNotificationResponse();
+  if (launchResponse) {
+    handleResponse(launchResponse, FIRE_MAX_AGE_MS);
+  }
 
   const unsubAlarm = useAlarmStore.subscribe((state, prev) => {
-    if (
-      state.enabled === prev.enabled &&
-      state.hour === prev.hour &&
-      state.minute === prev.minute &&
-      state.stationUuid === prev.stationUuid
-    ) {
+    if (state.alarms === prev.alarms) {
       return;
     }
     void syncAlarmSchedule();
