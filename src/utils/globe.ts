@@ -16,6 +16,7 @@ export type GlobePlace = {
 type PlaceNames = [string, string | 0, string | 0];
 type RawPlace = [number, number, string, number, number, PlaceNames | 0, string];
 type RawCountry = [string, string | 0, string | 0, number, number];
+type LatLng = { lat: number; lng: number };
 type Vector = [number, number, number];
 
 const rawPlaces = data.places as unknown as RawPlace[];
@@ -63,6 +64,47 @@ export function placeAt(index: number): GlobePlace {
   };
 }
 
+/** The place a station belongs to in the globe's data, which only holds each place's best ones. */
+export function placeOfStationId(stationuuid: string): number | null {
+  const id = stationuuid.replaceAll('-', '');
+  if (id.length !== UUID_LENGTH) {
+    return null;
+  }
+  const index = rawPlaces.findIndex((place) => {
+    const at = place[6].indexOf(id);
+    return at >= 0 && at % UUID_LENGTH === 0;
+  });
+  return index < 0 ? null : index;
+}
+
+/** Degrees between two points of the Earth, seen from its centre. */
+export function degreesBetween(a: LatLng, b: LatLng): number {
+  const [x, y, z] = toVector(a.lat, a.lng);
+  const [u, v, w] = toVector(b.lat, b.lng);
+  return Math.acos(Math.max(-1, Math.min(1, x * u + y * v + z * w))) / RADIANS;
+}
+
+/** The time zone of a whole country, or null when its clocks don't all show the same time. */
+export function countryTimezone(countrycode: string, now: Date): string | null {
+  const zones = new Set(
+    rawPlaces
+      .filter((place) => place[2] === countrycode)
+      .map((place) => data.timezones[place[4]])
+      .filter(Boolean),
+  );
+  const times = new Set<string>();
+  for (const timeZone of zones) {
+    try {
+      times.add(
+        new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', timeZone }).format(now),
+      );
+    } catch {
+      return null;
+    }
+  }
+  return times.size === 1 ? [...zones][0] : null;
+}
+
 /** Indexes of the closest places, nearest first. */
 export function nearestPlaces(lat: number, lng: number, count = 1): number[] {
   const [x, y, z] = toVector(lat, lng);
@@ -105,7 +147,11 @@ export function mainPlace(countrycode: string): number {
 }
 
 /** The time on the wall there, or null when the device doesn't know the time zone. */
-export function localTime(place: GlobePlace, now: Date, locale: AppLocale): string | null {
+export function localTime(
+  place: Pick<GlobePlace, 'timezone'>,
+  now: Date,
+  locale: AppLocale,
+): string | null {
   if (!place.timezone) {
     return null;
   }

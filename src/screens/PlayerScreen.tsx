@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { VolumeBar } from '../components/VolumeBar';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Equalizer } from '../components/Equalizer';
 import { FilterSheet, type SheetOption } from '../components/FilterSheet';
@@ -23,6 +24,7 @@ import { countryFlag, formatBitrate, formatCodec, stationLocation } from '../uti
 import { afterSheetCloses } from '../utils/sheet';
 import { SLEEP_TIMER_OPTIONS } from '../utils/constants';
 import { useT } from '../i18n';
+import type { RootStackParamList } from '../navigation/types';
 
 const MAX_ART = 232;
 const MIN_ART = 96;
@@ -34,7 +36,7 @@ const LONG_NAME = 34;
 const COMPACT_HERO = 380;
 
 export function PlayerScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const station = usePlayerStore((s) => s.currentStation);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -199,8 +201,13 @@ export function PlayerScreen() {
           </Text>
         </View>
         <View style={styles.topActions}>
-          <PressableScale onPress={() => void shareStation()} style={styles.ghostBtn}>
-            <Icon name="share" size={20} color={colors.onSurfaceVariant} />
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('window.open')}
+            onPress={() => navigation.navigate('Window')}
+            style={styles.ghostBtn}
+          >
+            <Icon name="nights-stay" size={20} color={colors.primaryFixed} />
           </PressableScale>
           <PressableScale
             accessibilityLabel={t('player.moreOptions')}

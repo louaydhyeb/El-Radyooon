@@ -102,6 +102,14 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - The static is a second player inside `audioService` (`setNoise`), mixed over the radio. Its level follows an animation, so it must be stopped explicitly when the app goes off screen or the screen closes: late animation callbacks can otherwise start it again.
 - `node scripts/build-tuner-static.mjs` regenerates `assets/tuner/static.wav`.
 
+### The window
+
+`WindowScreen`, opened from the player, shows the sky over the radio playing, above a made-up city whose windows are the equalizer.
+
+- `src/utils/sky.ts` places the sun and the moon. `src/services/stationPlace.ts` finds where a station is: the globe's places, then the directory's coordinates (only if they agree with the country), then the middle of the country. Without a single time zone, no clock is shown.
+- `RadioStation.position` is missing from stations saved by older versions, which is different from `null` (the directory has none).
+- `windowShader.ts` draws everything. Per-frame values are uniforms computed in `WindowCanvas`; `useCityLights` limits it to 30 pictures a second.
+
 ### i18n
 
 - All UI text goes through `src/i18n/translations.ts`. `fr` is the source dictionary and fallback; `en` and `ar` are typed against its keys, so a new key must be added to all three or typecheck fails.

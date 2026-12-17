@@ -36,6 +36,8 @@ type RawStation = {
   clickcount?: number;
   clicktrend?: number;
   lastcheckok?: number | boolean;
+  geo_lat?: number | null;
+  geo_long?: number | null;
 };
 
 type ServerInfo = {
@@ -44,6 +46,15 @@ type ServerInfo = {
 
 let serverPool: string[] = shuffle(BOOTSTRAP_SERVERS);
 let serversReady: Promise<void> | null = null;
+
+function mapPosition({ geo_lat: lat, geo_long: lng }: RawStation): RadioStation['position'] {
+  if (typeof lat !== 'number' || typeof lng !== 'number') {
+    return null;
+  }
+  // (0, 0) is in the ocean: it means the fields were left empty.
+  const valid = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+  return valid ? { lat, lng } : null;
+}
 
 function mapStation(raw: RawStation): RadioStation {
   return {
@@ -65,6 +76,7 @@ function mapStation(raw: RawStation): RadioStation {
     clickcount: Number(raw.clickcount) || 0,
     clicktrend: Number(raw.clicktrend) || 0,
     lastcheckok: raw.lastcheckok === 1 || raw.lastcheckok === true,
+    position: mapPosition(raw),
   };
 }
 

@@ -17,6 +17,8 @@ export type RadioStation = {
   clickcount: number;
   clicktrend: number;
   lastcheckok: boolean;
+  /** Missing from stations saved before the app read it, null when the directory has none. */
+  position?: { lat: number; lng: number } | null;
 };
 
 export type StationSearchParams = {
