@@ -10,7 +10,15 @@
  */
 import { execFileSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -35,6 +43,7 @@ const MAX_STATIONS = 26;
 const WIDTH = 1440;
 const HEIGHT = 2560;
 const STATUS_BAR = 0.054;
+const CHROME_TRIES = 3;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ADB = process.env.ANDROID_HOME
   ? join(process.env.ANDROID_HOME, 'platform-tools/adb')
@@ -240,34 +249,53 @@ p { color: #c4c9af; font-size: 33px; }
 <div class="phone"><img src="${fileUrl(join(RAW, language, `${screen}.png`))}"></div></html>`;
 }
 
+/** Headless Chrome sometimes hangs, so it gets a few tries, each with a new profile. */
+function render(html, image, work) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      execFileSync(
+        CHROME,
+        [
+          '--headless',
+          '--disable-gpu',
+          '--hide-scrollbars',
+          '--no-first-run',
+          '--allow-file-access-from-files',
+          '--force-device-scale-factor=1',
+          `--user-data-dir=${mkdtempSync(join(work, 'chrome-'))}`,
+          `--window-size=${WIDTH},${HEIGHT}`,
+          `--screenshot=${image}`,
+          pathToFileURL(html).href,
+        ],
+        { stdio: 'ignore', timeout: 30_000, killSignal: 'SIGKILL' },
+      );
+      if (existsSync(image)) {
+        return;
+      }
+    } catch (error) {
+      if (attempt === CHROME_TRIES) {
+        throw error;
+      }
+    }
+    if (attempt === CHROME_TRIES) {
+      throw new Error(`Chrome did not write ${image}.`);
+    }
+  }
+}
+
 function frame(language) {
   const output = resolve('fastlane/metadata/android', language, 'images/phoneScreenshots');
   const work = mkdtempSync(join(tmpdir(), 'store-screenshots-'));
-  rmSync(output, { recursive: true, force: true });
-  mkdirSync(output, { recursive: true });
+  const images = join(work, 'images');
+  mkdirSync(images);
   SCREENS.forEach((screen, index) => {
     const html = join(work, 'page.html');
-    const image = join(output, `${index + 1}_${screen}.png`);
     writeFileSync(html, page(language, screen));
-    execFileSync(
-      CHROME,
-      [
-        '--headless',
-        '--disable-gpu',
-        '--hide-scrollbars',
-        '--allow-file-access-from-files',
-        '--force-device-scale-factor=1',
-        `--user-data-dir=${join(work, 'chrome')}`,
-        `--window-size=${WIDTH},${HEIGHT}`,
-        `--screenshot=${image}`,
-        pathToFileURL(html).href,
-      ],
-      { stdio: 'ignore', timeout: 60_000 },
-    );
-    if (!existsSync(image)) {
-      throw new Error(`Chrome did not write ${image}.`);
-    }
+    render(html, join(images, `${index + 1}_${screen}.png`), work);
   });
+  // Only now, so that a failure leaves the previous images alone.
+  rmSync(output, { recursive: true, force: true });
+  cpSync(images, output, { recursive: true });
   rmSync(work, { recursive: true, force: true });
   console.log(`${language}: ${SCREENS.length} images in ${output}`);
 }
