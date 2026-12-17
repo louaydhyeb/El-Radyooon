@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BandChips } from '../components/BandChips';
 import { GlobeCard } from '../components/globe/GlobeCard';
 import { usePulse } from '../components/globe/usePulse';
 import { Icon } from '../components/Icon';
@@ -14,11 +15,10 @@ import { MagicEye } from '../components/tuner/MagicEye';
 import { useTuner } from '../components/tuner/useTuner';
 import { useT } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
-import { availableBands, localCountry, type TunerBand } from '../services/tunerBands';
+import { availableBands } from '../services/tunerBands';
 import { usePlayerStore } from '../store/playerStore';
 import { useSettingsStore } from '../store/settingsStore';
-import { colors, fonts, radii } from '../theme/tokens';
-import { countryName } from '../utils/globe';
+import { colors, fonts } from '../theme/tokens';
 import { countryFlag, stationSubtitle } from '../utils/station';
 
 const BUTTON_SIZE = 44;
@@ -30,7 +30,6 @@ export function TunerScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const focused = useIsFocused();
-  const locale = useSettingsStore((s) => s.locale);
   const staticOn = useSettingsStore((s) => s.tunerStatic);
   const setStaticOn = useSettingsStore((s) => s.setTunerStatic);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -40,19 +39,6 @@ export function TunerScreen() {
   const tuner = useTuner(focused);
   const pulse = usePulse(isPlaying && focused);
   const { shown, status, turning } = tuner;
-
-  const bandName = (band: TunerBand) => {
-    switch (band) {
-      case 'favorites':
-        return t('nav.favorites');
-      case 'local':
-        return `${countryFlag(localCountry())} ${countryName(localCountry(), locale)}`;
-      case 'world':
-        return t('common.world');
-      default:
-        return t(`genre.${band}`);
-    }
-  };
 
   const hint =
     status === 'offline'
@@ -98,30 +84,7 @@ export function TunerScreen() {
         </PressableScale>
       </View>
 
-      <View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.bands}
-        >
-          {bands.map((band) => {
-            const active = band === tuner.band;
-            return (
-              <PressableScale
-                key={band}
-                onPress={() => tuner.changeBand(band)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.band, active && styles.bandActive]}
-              >
-                <Text style={[styles.bandText, active && styles.bandTextActive]}>
-                  {bandName(band)}
-                </Text>
-              </PressableScale>
-            );
-          })}
-        </ScrollView>
-      </View>
+      <BandChips bands={bands} selected={tuner.band} onSelect={tuner.changeBand} />
 
       <GestureDetector gesture={tuner.gesture}>
         <View
@@ -217,32 +180,6 @@ const styles = StyleSheet.create({
     borderColor: colors.white10,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bands: {
-    gap: 8,
-    paddingHorizontal: 20,
-  },
-  band: {
-    height: 36,
-    paddingHorizontal: 16,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-  },
-  bandActive: {
-    backgroundColor: colors.primaryFixed,
-    borderColor: colors.primaryFixed,
-  },
-  bandText: {
-    fontFamily: fonts.hanken.bold,
-    fontSize: 14,
-    color: colors.onSurfaceVariant,
-  },
-  bandTextActive: {
-    color: colors.onPrimaryFixed,
   },
   radio: {
     flex: 1,

@@ -224,6 +224,23 @@ export function HomeScreen() {
         </PressableScale>
 
         <PressableScale
+          onPress={() => navigation.navigate('Board')}
+          scale={0.98}
+          accessibilityRole="button"
+          style={styles.surprise}
+        >
+          <View style={styles.surpriseIcon}>
+            <Icon name="departure-board" size={21} color={colors.onPrimaryFixed} />
+          </View>
+          <View style={styles.surpriseText}>
+            <Text style={styles.surpriseTitle}>{t('board.title')}</Text>
+            <Text style={styles.surpriseHint} numberOfLines={1}>
+              {t('board.hint')}
+            </Text>
+          </View>
+        </PressableScale>
+
+        <PressableScale
           onPress={() => void surpriseMe()}
           disabled={surprising}
           scale={0.98}

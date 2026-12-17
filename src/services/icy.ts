@@ -7,7 +7,6 @@ export type NowPlaying = {
 
 const ICY_TIMEOUT_MS = 7000;
 const MAX_METAINT = 48_000;
-const MAX_READ = MAX_METAINT + 16 + 4080;
 const IGNORE_TITLE = /^(unknown|n\/?a|-|–|—|\.|null|undefined)?$/i;
 const USER_AGENT = 'ElRadyooon/1.3.2';
 
@@ -84,6 +83,8 @@ async function withTimeout<T>(
     return await work(controller.signal);
   } finally {
     clearTimeout(timer);
+    // Cuts the connection at once: a radio sends a lot in its first second.
+    controller.abort();
     parent?.removeEventListener('abort', onAbort);
   }
 }
@@ -104,9 +105,10 @@ function concatBytes(chunks: Uint8Array[], max: number): Uint8Array {
   return out;
 }
 
-async function readPrefix(
+/** Reads up to the end of the first title, which starts after `metaint` bytes of sound. */
+async function readFirstTitle(
   response: Response,
-  maxBytes: number,
+  metaint: number,
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   const body = response.body;
@@ -116,11 +118,16 @@ async function readPrefix(
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  let needed = metaint + 1;
   try {
-    while (total < maxBytes && !signal.aborted) {
+    while (total < needed && !signal.aborted) {
       const { done, value } = await reader.read();
       if (done || !value) {
         break;
+      }
+      const length = value[metaint - total];
+      if (total <= metaint && length != null) {
+        needed = metaint + 1 + length * 16;
       }
       chunks.push(value);
       total += value.byteLength;
@@ -132,7 +139,13 @@ async function readPrefix(
       // Already closed.
     }
   }
-  return concatBytes(chunks, maxBytes);
+  return concatBytes(chunks, needed);
+}
+
+/** Most stations send UTF-8; the others, usually Latin-1, rarely make valid UTF-8 by accident. */
+function decodeText(bytes: Uint8Array): string {
+  const text = new TextDecoder('utf-8').decode(bytes);
+  return text.includes('\uFFFD') ? new TextDecoder('latin1').decode(bytes) : text;
 }
 
 function parseIcyBlock(bytes: Uint8Array, offset: number): string | null {
@@ -143,8 +156,9 @@ function parseIcyBlock(bytes: Uint8Array, offset: number): string | null {
   if (length <= 0 || offset + 1 + length > bytes.byteLength) {
     return null;
   }
-  const text = new TextDecoder('latin1').decode(bytes.subarray(offset + 1, offset + 1 + length));
-  const match = text.match(/StreamTitle='([^']*)'/i);
+  const text = decodeText(bytes.subarray(offset + 1, offset + 1 + length));
+  // Titles may hold apostrophes: only "';" ends one.
+  const match = text.match(/StreamTitle='([\s\S]*?)';/i) ?? text.match(/StreamTitle='([^']*)'/i);
   return match?.[1]?.trim() || null;
 }
 
@@ -270,7 +284,7 @@ async function fetchIcyTitle(streamUrl: string, signal: AbortSignal): Promise<st
       }
       return fallback && fallback.includes(' - ') ? fallback : null;
     }
-    const bytes = await readPrefix(response, Math.min(MAX_READ, metaint + 1 + 4080), signal);
+    const bytes = await readFirstTitle(response, metaint, signal);
     return parseIcyBlock(bytes, metaint);
   } catch {
     return null;
@@ -297,5 +311,21 @@ export async function fetchNowPlaying(
     }
     const icy = await fetchIcyTitle(resolved, timeoutSignal);
     return icy ? splitNowPlaying(icy, station.name) : null;
+  }, signal);
+}
+
+/** The title from the stream alone, about 35 KB: for asking many stations in a row. */
+export async function fetchStreamSong(
+  url: string,
+  station: Pick<RadioStation, 'name' | 'hls' | 'codec'>,
+  signal?: AbortSignal,
+): Promise<NowPlaying | null> {
+  if (!url || isHls(url, station)) {
+    return null;
+  }
+  return withTimeout(async (timeoutSignal) => {
+    const resolved = await resolvePlaylist(url, timeoutSignal);
+    const title = isHls(resolved, station) ? null : await fetchIcyTitle(resolved, timeoutSignal);
+    return title ? splitNowPlaying(title, station.name) : null;
   }, signal);
 }

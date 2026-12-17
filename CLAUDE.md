@@ -110,6 +110,17 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - `RadioStation.position` is missing from stations saved by older versions, which is different from `null` (the directory has none).
 - `windowShader.ts` draws everything. Per-frame values are uniforms computed in `WindowCanvas`; `useCityLights` limits it to 30 pictures a second.
 
+### The board
+
+`BoardScreen` shows songs on air around the world on split flaps. `useSongBoard.ts` feeds it and `songBoard.ts` picks the stations.
+
+- Titles are read from the streams themselves (`fetchStreamSong` in `icy.ts`), about 35 KB each with the burst stations send on connecting. One is read every 5 seconds, every 15 on mobile data, and none once the screen loses focus. Don't raise that without counting the data.
+- `src/utils/songFilter.ts` rejects what isn't a song: ads, slogans, codes, programs, recitations. Check changes to it against real stations.
+- `flapShader.ts` draws all the flaps. Each row's letters are pixels of a small picture (leaving in red, arriving in green), sampled with `Nearest`; the alphabet in `alphabet.ts` has at most 128 letters. Frames only run while letters turn.
+- Writings whose letters aren't in the alphabet (Arabic, Japanese…) are shown as a `Text` over a plain strip.
+- It plays with `source: 'browse'`, like the globe. `boardSound` is off by default, and the clatter is never played over a radio.
+- `node scripts/build-flap-sound.mjs` regenerates `assets/board/flaps.wav`.
+
 ### i18n
 
 - All UI text goes through `src/i18n/translations.ts`. `fr` is the source dictionary and fallback; `en` and `ar` are typed against its keys, so a new key must be added to all three or typecheck fails.

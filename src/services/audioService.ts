@@ -27,6 +27,9 @@ class AudioService {
   private noise: AudioPlayer | null = null;
   private noiseLevel = 0;
   private noiseOn = false;
+  private flaps: AudioPlayer | null = null;
+  /** Changes when the board closes, so a clatter being prepared doesn't start after it. */
+  private flapsToken = 0;
   private samplingReady = false;
   private samplingDenied = false;
   private samplingLock = false;
@@ -255,6 +258,31 @@ class AudioService {
     this.setNoise(0);
     this.noise?.remove();
     this.noise = null;
+  }
+
+  /** The clatter of the song board, once. Only meant for when no radio is playing. */
+  playFlaps() {
+    const token = this.flapsToken;
+    void this.configureMode()
+      .then(() => {
+        if (token !== this.flapsToken) {
+          return;
+        }
+        this.flaps ??= createAudioPlayer(require('../../assets/board/flaps.wav'), {
+          updateInterval: 5000,
+          keepAudioSessionActive: true,
+        });
+        this.flaps.volume = 0.5;
+        return this.flaps.seekTo(0);
+      })
+      .then(() => this.flaps?.play())
+      .catch(() => {});
+  }
+
+  releaseFlaps() {
+    this.flapsToken += 1;
+    this.flaps?.remove();
+    this.flaps = null;
   }
 
   async unload() {

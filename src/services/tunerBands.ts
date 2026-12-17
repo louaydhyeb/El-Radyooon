@@ -1,7 +1,7 @@
 import { getLocales } from 'expo-localization';
 import { radioBrowserApi } from '../api/radioBrowserApi';
 import { useFavoritesStore } from '../store/favoritesStore';
-import type { RadioStation } from '../types/radio';
+import type { RadioStation, StationSearchParams } from '../types/radio';
 
 export const TUNER_BANDS = [
   'favorites',
@@ -43,7 +43,8 @@ export function firstBand(): TunerBand {
   return localCountry() ? 'local' : 'world';
 }
 
-function distinct(stations: RadioStation[]): RadioStation[] {
+/** Drops the stations the directory lists several times under almost the same name. */
+export function distinct(stations: RadioStation[]): RadioStation[] {
   const byName = new Map<string, RadioStation>();
   for (const station of stations) {
     const name = station.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -51,7 +52,19 @@ function distinct(stations: RadioStation[]): RadioStation[] {
       byName.set(name, station);
     }
   }
-  return [...byName.values()].slice(0, STATIONS_PER_BAND);
+  return [...byName.values()];
+}
+
+/** What to ask the directory for. Favorites don't come from there. */
+export function bandFilter(band: Exclude<TunerBand, 'favorites'>): StationSearchParams {
+  switch (band) {
+    case 'world':
+      return {};
+    case 'local':
+      return { countrycode: localCountry() };
+    default:
+      return { tag: band };
+  }
 }
 
 /** The most listened-to stations of a band. Cached until the app restarts, except favorites. */
@@ -63,11 +76,9 @@ export async function loadBand(band: TunerBand): Promise<RadioStation[]> {
   if (cached) {
     return cached;
   }
-  const filter =
-    band === 'world' ? {} : band === 'local' ? { countrycode: localCountry() } : { tag: band };
   const stations = distinct(
-    await radioBrowserApi.searchStations({ ...filter, hidebroken: true, limit: FETCHED }),
-  );
+    await radioBrowserApi.searchStations({ ...bandFilter(band), hidebroken: true, limit: FETCHED }),
+  ).slice(0, STATIONS_PER_BAND);
   if (stations.length) {
     loaded.set(band, stations);
   }

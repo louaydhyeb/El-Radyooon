@@ -18,6 +18,7 @@ export type RootStackParamList = {
   Window: undefined;
   Globe: undefined;
   Tuner: undefined;
+  Board: undefined;
   Settings: undefined;
   Alarms: undefined;
   Songs: undefined;

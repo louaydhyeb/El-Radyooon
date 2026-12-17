@@ -7,6 +7,7 @@ import { BottomNav } from '../components/BottomNav';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { UpdateCard } from '../components/UpdateCard';
 import { AlarmsScreen } from '../screens/AlarmsScreen';
+import { BoardScreen } from '../screens/BoardScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { GlobeScreen } from '../screens/GlobeScreen';
@@ -130,6 +131,11 @@ export function RootNavigator({ showWelcome }: Props) {
         <Stack.Screen
           name="Tuner"
           component={TunerScreen}
+          options={{ animation: 'fade', gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="Board"
+          component={BoardScreen}
           options={{ animation: 'fade', gestureEnabled: false }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
