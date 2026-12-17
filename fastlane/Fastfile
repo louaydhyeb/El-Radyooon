@@ -90,7 +90,20 @@ def latest_build
   { version: version, code: build["appBuildVersion"].to_i, url: build.dig("artifacts", "applicationArchiveUrl") }
 end
 
+# A bundle made on this computer with `eas build --local`.
+def local_build(path)
+  path = File.expand_path(path, ROOT)
+  UI.user_error!("No file at #{path}") unless File.exist?(path)
+
+  version = JSON.parse(File.read(File.join(ROOT, "app.json"))).dig("expo", "version")
+  manifest = `unzip -p #{path.shellescape} base/manifest/AndroidManifest.xml`.b
+  UI.user_error!("#{path} is not version #{version}, the one in app.json") unless manifest.include?(version.b)
+  { version: version, path: path }
+end
+
 def download(build)
+  return build[:path] if build[:path]
+
   path = File.join(FOLDER, "build", "#{build[:code]}.aab")
   return path if File.exist?(path)
 
@@ -139,10 +152,10 @@ platform :android do
   end
 
   desc "Put the last EAS build on the internal track, as a draft. The public listing doesn't change."
-  lane :internal do
+  lane :internal do |options|
     verify_files!(listing: false)
     ensure_key!
-    build = latest_build
+    build = options[:aab] ? local_build(options[:aab]) : latest_build
     # Texts and images have no track: sent from here, everybody would see them.
     upload_to_play_store(
       track: "internal",
@@ -158,13 +171,13 @@ platform :android do
   end
 
   desc "Publish the last EAS build to everybody, with its notes, texts and images."
-  lane :release do
+  lane :release do |options|
     verify_files!
     ensure_key!
-    build = latest_build
+    build = options[:aab] ? local_build(options[:aab]) : latest_build
     # Google accepts a build only once, so one already tested internally is promoted instead.
-    tested = google_play_track_version_codes(track: "internal").map(&:to_i).include?(build[:code])
-    confirm!("Publish #{build[:version]} (#{build[:code]}) to 100% of users on Google Play?")
+    tested = build[:code] && google_play_track_version_codes(track: "internal").map(&:to_i).include?(build[:code])
+    confirm!("Publish #{build[:version]} (#{build[:code] || File.basename(build[:path])}) to 100% of users on Google Play?")
     source =
       if tested
         {

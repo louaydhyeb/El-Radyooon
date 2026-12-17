@@ -5,8 +5,6 @@ const MEMORY = {
   'org.gradle.jvmargs': '-Xmx4096m -XX:MaxMetaspaceSize=1024m',
   // Kotlin's own process would otherwise take as much again, too much for EAS's 16 GB machines.
   'kotlin.daemon.jvmargs': '-Xmx2048m -XX:MaxMetaspaceSize=1024m',
-  // On EAS, compiling several C++ libraries at once gets the build killed for lack of memory.
-  ...(process.env.EAS_BUILD ? { 'org.gradle.workers.max': '2' } : {}),
 };
 
 module.exports = (config) =>

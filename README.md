@@ -112,6 +112,13 @@ For each version:
 3. `npx eas-cli@latest build --platform android --profile production`
 4. `fastlane check`, then `fastlane release`
 
+If the build fails on EAS for lack of memory, make it on your computer. It is signed with the same key:
+
+```bash
+npx eas-cli@latest build --platform android --profile production --local --output fastlane/build/app.aab
+fastlane release aab:fastlane/build/app.aab
+```
+
 | Command | What it does |
 | --- | --- |
 | `fastlane pull` | Downloads the online texts over the local ones; keeps your phone screenshots |
