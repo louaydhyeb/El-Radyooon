@@ -105,18 +105,39 @@ Set up once:
 4. In Play Console, **Users and permissions**, invite the service account's email for this app, with the right to manage releases and the store listing.
 5. `fastlane pull` downloads the texts that are online now.
 
-For each version:
+### Prepare a version
+
+Nothing is sent to Google here. Several versions can wait while `main` moves on.
 
 1. Raise the version in `app.json`, and write `changelogs/default.txt` in each language (500 characters at most).
 2. If screens changed, start an emulator with a **release** build of the app and run `node scripts/store-screenshots.mjs`. Captions are in `fastlane/captions.json`.
-3. `npx eas-cli@latest build --platform android --profile production`
-4. `fastlane check`, then `fastlane release`
+3. `fastlane check`, then **commit**: the texts and images published are those of the commit that was built.
+4. `npx eas-cli@latest build --platform android --profile production`
+5. `fastlane prepare` downloads the bundle to `fastlane/build/<version>/` and tags its commit, `v<version>`. `git push origin v<version>` keeps the tag on GitHub too.
 
-If the build fails on EAS for lack of memory, make it on your computer. It is signed with the same key:
+EAS deletes its builds after 30 days, and the bundles aren't in git: keep `fastlane/build/`.
+
+### Publish it on a date
+
+1. Once, in Play Console, turn on **Managed publishing** (Publishing overview). Without it, a version goes live as soon as Google approves it.
+2. A few days before the date, since reviews can take days: `fastlane release version:1.2.3`
+3. On the date, press **Publish** in Play Console.
+4. Send the next version only once this one is live, or both are reviewed together.
+
+### Fix a version that is waiting
+
+Google wants a higher build number each time, so a version built after it must be built again.
+
+1. `git switch -c fix-1.2.3 v1.2.3`, fix, commit, build, then `fastlane prepare`. It asks before moving the tag.
+2. Bring the fix to `main`, then build and prepare the newer version again.
+
+### Build on this computer
+
+If the build fails on EAS for lack of memory, make it here. It is signed with the same key:
 
 ```bash
 EAS_LOCAL_BUILD_ARTIFACTS_DIR="$PWD/fastlane/build" npx eas-cli@latest build --platform android --profile production --local
-fastlane release aab:fastlane/build/build-<number>.aab
+fastlane prepare aab:fastlane/build/build-<number>.aab
 ```
 
 Don't use `--output`: the R8 mapping file is written to the same path and replaces the bundle.
@@ -124,10 +145,12 @@ Don't use `--output`: the R8 mapping file is written to the same path and replac
 | Command | What it does |
 | --- | --- |
 | `fastlane pull` | Downloads the online texts over the local ones; keeps your phone screenshots |
-| `fastlane check` | Checks lengths and image sizes, then has Google validate the listing; publishes nothing |
-| `fastlane listing` | Publishes texts and images, without a new build |
+| `fastlane check` | Checks lengths and image sizes, then has Google validate the listing; publishes nothing. `version:1.2.3` checks a prepared version |
+| `fastlane prepare` | Freezes the version in `app.json`, or `version:1.2.3`, once EAS has built it; sends nothing |
+| `fastlane prepared` | Lists the prepared versions |
+| `fastlane listing` | Publishes texts and images, without a new build. Not while a version waits: its features would be announced |
 | `fastlane internal` | Puts the last EAS build on the internal track, as a draft |
-| `fastlane release` | Publishes the last EAS build to 100% of users, with its notes, texts and images |
+| `fastlane release version:1.2.3` | Sends a prepared version for 100% of users, with the notes, texts and images it was built with |
 
 ## Project layout
 

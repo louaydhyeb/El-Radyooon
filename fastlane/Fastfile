@@ -1,6 +1,8 @@
 require "fastimage"
 require "json"
+require "open3"
 require "shellwords"
+require "time"
 require "tmpdir"
 
 opt_out_usage
@@ -11,13 +13,15 @@ default_platform(:android)
 FOLDER = File.expand_path(__dir__)
 ROOT = File.dirname(FOLDER)
 METADATA = File.join(FOLDER, "metadata", "android")
+# One folder per prepared version, ignored by git.
+PREPARED = File.join(FOLDER, "build")
 TEXT_LIMITS = { "title" => 30, "short_description" => 80, "full_description" => 4000 }.freeze
 NOTES_LIMIT = 500
 SCREENSHOTS = (2..8).freeze
 SCREENSHOT_SIDES = (320..3840).freeze
 
-def languages
-  Dir.children(METADATA).select { |name| File.directory?(File.join(METADATA, name)) }.sort
+def languages(metadata = METADATA)
+  Dir.children(metadata).select { |name| File.directory?(File.join(metadata, name)) }.sort
 end
 
 def ensure_key!
@@ -37,10 +41,10 @@ def text_problem(path, limit)
 end
 
 # Google's own limits, checked here because its errors don't say which file is wrong.
-def verify_files!(listing: true, notes: true)
+def verify_files!(metadata: METADATA, listing: true, notes: true)
   problems = []
-  languages.each do |language|
-    folder = File.join(METADATA, language)
+  languages(metadata).each do |language|
+    folder = File.join(metadata, language)
     texts = listing ? TEXT_LIMITS.to_h { |name, limit| ["#{name}.txt", limit] } : {}
     texts["changelogs/default.txt"] = NOTES_LIMIT if notes
     texts.each do |name, limit|
@@ -60,57 +64,105 @@ def verify_files!(listing: true, notes: true)
       problems << "#{language}/#{File.basename(image)} has a size Google refuses"
     end
   end
-  return UI.success("Texts and images are fine: #{languages.join(', ')}") if problems.empty?
+  return UI.success("Texts and images are fine: #{languages(metadata).join(', ')}") if problems.empty?
 
   problems.each { |problem| UI.error(problem) }
   UI.user_error!("Fix the files above in fastlane/metadata/android. `fastlane pull` downloads the texts that are online.")
 end
 
-# The last finished production build on EAS, which must be of the version in app.json.
-def latest_build
-  version = JSON.parse(File.read(File.join(ROOT, "app.json"))).dig("expo", "version")
+def app_version
+  JSON.parse(File.read(File.join(ROOT, "app.json"))).dig("expo", "version")
+end
+
+def git(*args)
+  output, status = Open3.capture2e("git", "-C", ROOT, *args)
+  status.success? ? output.strip : nil
+end
+
+# The last finished production build of a version on EAS, which keeps them for 30 days.
+def eas_build(version)
   output = Dir.chdir(ROOT) do
     sh("npx --yes eas-cli@latest build:list --platform android --build-profile production " \
-       "--status finished --limit 1 --json --non-interactive 2>/dev/null", log: false)
+       "--status finished --limit 30 --json --non-interactive 2>/dev/null", log: false)
   end
-  build = JSON.parse(output).first
-  UI.user_error!("EAS has no finished production build") unless build
-  unless build["appVersion"] == version
-    UI.user_error!("The last EAS build is #{build['appVersion']}, but app.json says #{version}. Build it first.")
-  end
+  build = JSON.parse(output).find { |item| item["appVersion"] == version }
+  UI.user_error!("EAS has no finished production build of #{version}. Build it first.") unless build
 
-  commit = build["gitCommitHash"].to_s[/\A\h+\z/]
-  missing = commit ? `git -C #{ROOT.shellescape} rev-list --count #{commit}..HEAD 2>/dev/null`.strip : ""
+  commit = build["gitCommitHash"].to_s
   UI.message("Build #{version} (#{build['appBuildVersion']}): #{build['gitCommitMessage'].to_s.lines.first}")
-  if missing.empty?
-    UI.important("This build's commit isn't in your local repository")
-  elsif missing != "0"
-    UI.important("#{missing} commit(s) of your current branch are NOT in this build")
-  end
-  { version: version, code: build["appBuildVersion"].to_i, url: build.dig("artifacts", "applicationArchiveUrl") }
+  {
+    version: version,
+    code: build["appBuildVersion"].to_i,
+    commit: commit,
+    url: build.dig("artifacts", "applicationArchiveUrl")
+  }
 end
 
-# A bundle made on this computer with `eas build --local`.
-def local_build(path)
-  path = File.expand_path(path, ROOT)
+# What a bundle says about itself.
+def read_bundle(path)
   UI.user_error!("No file at #{path}") unless File.exist?(path)
 
-  version = JSON.parse(File.read(File.join(ROOT, "app.json"))).dig("expo", "version")
   manifest = `unzip -p #{path.shellescape} base/manifest/AndroidManifest.xml`.b
-  UI.user_error!("#{path} is not version #{version}, the one in app.json") unless manifest.include?(version.b)
-  { version: version, path: path }
+  version = manifest[/versionName\x1a.([\d.]+)/mn, 1]
+  code = manifest[/versionCode\x1a.(\d+)/mn, 1]
+  UI.user_error!("#{path} is not an app bundle") unless version && code
+  { version: version, code: code.to_i, path: path }
 end
 
-def download(build)
-  return build[:path] if build[:path]
+# A bundle made on this computer with `eas build --local`, from the commit checked out now.
+def local_build(path)
+  build = read_bundle(File.expand_path(path, ROOT))
+  UI.user_error!("#{path} is #{build[:version]}, but app.json says #{app_version}") if build[:version] != app_version
+  build.merge(commit: git("rev-parse", "HEAD"))
+end
 
-  path = File.join(FOLDER, "build", "#{build[:code]}.aab")
+def download(build, path = File.join(PREPARED, "#{build[:code]}.aab"))
   return path if File.exist?(path)
 
   FileUtils.mkdir_p(File.dirname(path))
-  sh("curl", "--fail", "--silent", "--show-error", "--location", "--output", "#{path}.part", build[:url], log: false)
+  if build[:path]
+    FileUtils.cp(build[:path], "#{path}.part")
+  else
+    sh("curl", "--fail", "--silent", "--show-error", "--location", "--output", "#{path}.part", build[:url], log: false)
+  end
   FileUtils.mv("#{path}.part", path)
   path
+end
+
+# The prepared versions, oldest first. `sent` is when `release` gave them to Google.
+def prepared_versions
+  Dir[File.join(PREPARED, "*", "release.json")].map do |file|
+    JSON.parse(File.read(file), symbolize_names: true).merge(folder: File.dirname(file))
+  end.sort_by { |item| Gem::Version.new(item[:version]) }
+end
+
+def save_prepared(item)
+  File.write(File.join(item[:folder], "release.json"), JSON.pretty_generate(item.reject { |key, _| key == :folder }))
+end
+
+def find_prepared!(version)
+  waiting = prepared_versions.reject { |item| item[:sent] }.map { |item| item[:version] }
+  hint = waiting.empty? ? "None is waiting: run `fastlane prepare`." : "Waiting: #{waiting.join(', ')}."
+  UI.user_error!("Which version? Add version:1.2.3. #{hint}") unless version
+
+  item = prepared_versions.find { |candidate| candidate[:version] == version.to_s }
+  UI.user_error!("#{version} isn't prepared. #{hint}") unless item
+  unless git("rev-parse", "#{item[:tag]}^{commit}") == item[:commit]
+    UI.user_error!("The tag #{item[:tag]} is missing or no longer on the commit of the build, #{item[:commit]}")
+  end
+  item
+end
+
+# The texts, notes and images as they were in a commit, whatever the current branch holds.
+def with_files_of(commit)
+  Dir.mktmpdir do |folder|
+    archive = File.join(folder, "files.tar")
+    unless git("archive", "--output", archive, commit, "fastlane/metadata/android")
+      UI.user_error!("No texts in the commit #{commit}. Is it in this repository?")
+    end
+    system("tar", "-xf", archive, "-C", folder, exception: true)
+    yield File.join(folder, "fastlane", "metadata", "android")
+  end
 end
 
 def confirm!(question)
@@ -136,26 +188,83 @@ platform :android do
     UI.success("Languages: #{languages.join(', ')}. See what changed with git diff.")
   end
 
-  desc "Check the files, then have Google validate the listing. Publishes nothing."
-  lane :check do
-    verify_files!
+  desc "Check the files, then have Google validate the listing. Publishes nothing. version:1.2.3 checks a prepared one."
+  lane :check do |options|
     ensure_key!
-    upload_listing(validate_only: true)
+    validate = lambda do |metadata|
+      verify_files!(metadata: metadata)
+      upload_listing(metadata: metadata, validate_only: true)
+    end
+    options[:version] ? with_files_of(find_prepared!(options[:version])[:commit], &validate) : validate.call(METADATA)
+  end
+
+  desc "Freeze a version already built: its bundle in fastlane/build, its code, texts and images in a git tag. Sends nothing."
+  lane :prepare do |options|
+    build = options[:aab] ? local_build(options[:aab]) : eas_build((options[:version] || app_version).to_s)
+    unless git("cat-file", "-e", "#{build[:commit]}^{commit}")
+      UI.user_error!("The build's commit, #{build[:commit]}, isn't in this repository")
+    end
+    with_files_of(build[:commit]) { |metadata| verify_files!(metadata: metadata) }
+
+    version = build[:version]
+    others, same = prepared_versions.partition { |item| item[:version] != version }
+    UI.user_error!("#{version} was already sent to Google. Raise the version.") if same.any? { |item| item[:sent] }
+    others.each do |item|
+      newer = Gem::Version.new(item[:version]) > Gem::Version.new(version)
+      if newer && item[:code] < build[:code]
+        UI.important("#{item[:version]} must be built and prepared again: its number, #{item[:code]}, is now too low")
+      elsif !newer && item[:code] > build[:code]
+        UI.user_error!("#{version} needs a build number above #{item[:code]}, the one of #{item[:version]}")
+      end
+    end
+
+    tag = "v#{version}"
+    tagged = git("rev-parse", "#{tag}^{commit}")
+    if tagged && tagged != build[:commit]
+      confirm!("#{tag} is on another commit, #{tagged[0, 7]}. Move it to #{build[:commit][0, 7]}?")
+    end
+
+    folder = File.join(PREPARED, version)
+    bundle = download(build, File.join(folder, "#{build[:code]}.aab"))
+    found = read_bundle(bundle)
+    unless found[:version] == version && found[:code] == build[:code]
+      UI.user_error!("#{bundle} is #{found[:version]} (#{found[:code]}), not #{version} (#{build[:code]})")
+    end
+    unless git("tag", "--force", "--annotate", tag, "--message", "#{version} (#{build[:code]})", build[:commit])
+      UI.user_error!("Could not create the tag #{tag}")
+    end
+
+    save_prepared(folder: folder, version: version, code: build[:code], commit: build[:commit], tag: tag,
+                  bundle: File.basename(bundle), prepared: Time.now.iso8601)
+    UI.success("#{version} (#{build[:code]}) is ready. Publish it with: fastlane release version:#{version}")
+  end
+
+  desc "List the prepared versions."
+  lane :prepared do
+    UI.message("No prepared version") if prepared_versions.empty?
+    prepared_versions.each do |item|
+      state = item[:sent] ? "sent to Google on #{item[:sent][0, 10]}" : "waiting"
+      UI.message("#{item[:version]} (#{item[:code]}), commit #{item[:commit][0, 7]}: #{state}")
+    end
   end
 
   desc "Publish the texts and images, without a new build."
   lane :listing do
     verify_files!(notes: false)
     ensure_key!
+    waiting = prepared_versions.reject { |item| item[:sent] }.map { |item| item[:version] }
+    unless waiting.empty?
+      UI.important("#{waiting.join(', ')} isn't published yet: don't show texts or images of its features")
+    end
     confirm!("Publish the texts and images of #{languages.join(', ')} on Google Play?")
-    upload_listing(validate_only: false)
+    upload_listing(metadata: METADATA, validate_only: false)
   end
 
   desc "Put the last EAS build on the internal track, as a draft. The public listing doesn't change."
   lane :internal do |options|
     verify_files!(listing: false)
     ensure_key!
-    build = options[:aab] ? local_build(options[:aab]) : latest_build
+    build = options[:aab] ? local_build(options[:aab]) : eas_build(app_version)
     # Texts and images have no track: sent from here, everybody would see them.
     upload_to_play_store(
       track: "internal",
@@ -170,33 +279,53 @@ platform :android do
     )
   end
 
-  desc "Publish the last EAS build to everybody, with its notes, texts and images."
+  desc "Send a prepared version to everybody, with the notes, texts and images it was built with."
   lane :release do |options|
-    verify_files!
     ensure_key!
-    build = options[:aab] ? local_build(options[:aab]) : latest_build
-    # Google accepts a build only once, so one already tested internally is promoted instead.
-    tested = build[:code] && google_play_track_version_codes(track: "internal").map(&:to_i).include?(build[:code])
-    confirm!("Publish #{build[:version]} (#{build[:code] || File.basename(build[:path])}) to 100% of users on Google Play?")
-    source =
-      if tested
-        {
-          track: "internal",
-          track_promote_to: "production",
-          track_promote_release_status: "completed",
-          version_code: build[:code],
-          skip_upload_aab: true
-        }
-      else
-        { track: "production", release_status: "completed", aab: download(build), version_name: build[:version] }
-      end
-    upload_to_play_store(metadata_path: METADATA, skip_upload_apk: true, sync_image_upload: true, **source)
+    item = find_prepared!(options[:version])
+    version, code = item.values_at(:version, :code)
+    UI.user_error!("#{version} was already sent to Google on #{item[:sent][0, 10]}") if item[:sent]
+    older = prepared_versions.find do |other|
+      !other[:sent] && Gem::Version.new(other[:version]) < Gem::Version.new(version)
+    end
+    UI.user_error!("#{older[:version]} comes first. To give it up, delete #{older[:folder]}") if older
+
+    online = google_play_track_version_codes(track: "production").map(&:to_i).max || 0
+    if online >= code
+      UI.user_error!("Google already has build #{online}, and #{version} is #{code}. Build and prepare it again.")
+    end
+
+    bundle = File.join(item[:folder], item[:bundle])
+    UI.user_error!("#{bundle} is missing. Run `fastlane prepare version:#{version}` again.") unless File.exist?(bundle)
+
+    with_files_of(item[:commit]) do |metadata|
+      verify_files!(metadata: metadata)
+      UI.important("The last build sent to production is #{online}. If it isn't live yet, wait: both would be reviewed together.")
+      UI.important("Without managed publishing in Play Console, #{version} goes live as soon as Google approves it.")
+      confirm!("Send #{version} (#{code}) to Google Play, for 100% of users?")
+      # Google accepts a build only once, so one already tested internally is promoted instead.
+      tested = google_play_track_version_codes(track: "internal").map(&:to_i).include?(code)
+      source =
+        if tested
+          {
+            track: "internal",
+            track_promote_to: "production",
+            track_promote_release_status: "completed",
+            version_code: code,
+            skip_upload_aab: true
+          }
+        else
+          { track: "production", release_status: "completed", aab: bundle, version_name: version }
+        end
+      upload_to_play_store(metadata_path: metadata, skip_upload_apk: true, sync_image_upload: true, **source)
+    end
+    save_prepared(item.merge(sent: Time.now.iso8601))
   end
 
   private_lane :upload_listing do |options|
     upload_to_play_store(
       track: "production",
-      metadata_path: METADATA,
+      metadata_path: options[:metadata],
       skip_upload_apk: true,
       skip_upload_aab: true,
       # Release notes belong to a build: `release` sends them.

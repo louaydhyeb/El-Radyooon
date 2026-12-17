@@ -30,7 +30,10 @@ Expo Go is insufficient: lock-screen controls, audio sampling and the home widge
 
 ### Play Store listing (fastlane)
 
-`fastlane release` replaces `eas submit`: it sends the last EAS build with the texts, notes and screenshots of `fastlane/metadata/android/`. See the README for the commands.
+`fastlane release version:1.2.3` replaces `eas submit`. Versions are prepared in advance: `fastlane prepare` keeps the bundle in `fastlane/build/<version>/` and tags the commit it was built from; `release` sends that bundle with the texts, notes and screenshots of the tag, whatever the current branch holds. See the README for the commands.
+
+- So the notes and screenshots must be committed before the build.
+- Don't move or delete a `v*` tag, or `fastlane/build/`, of a version that is waiting.
 
 - `release` and `listing` change what everybody sees, and replace the online screenshots. Never run them without the user's explicit go-ahead.
 - Texts and images belong to no track: sent along with an internal release, they would go public. That's why `internal` skips them.
