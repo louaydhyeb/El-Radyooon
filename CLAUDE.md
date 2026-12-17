@@ -28,6 +28,14 @@ Expo Go is insufficient: lock-screen controls, audio sampling and the home widge
 
 `eas submit` with the production profile goes straight to the Play Store **production** track as a completed release. Pushing to `main` deploys `docs/` to GitHub Pages.
 
+### Play Store listing (fastlane)
+
+`fastlane release` replaces `eas submit`: it sends the last EAS build with the texts, notes and screenshots of `fastlane/metadata/android/`. See the README for the commands.
+
+- `release` and `listing` change what everybody sees, and replace the online screenshots. Never run them without the user's explicit go-ahead.
+- Texts and images belong to no track: sent along with an internal release, they would go public. That's why `internal` skips them.
+- `scripts/store-screenshots.mjs` finds buttons by their text in `translations.ts`. Screens that animate all the time (Explore, Home while a radio plays) can't be read by `uiautomator`, so positions are noted beforehand.
+
 ## Architecture
 
 El Radyooon is a live radio app with no backend: stations come from the public Radio Browser API, and user data lives only in AsyncStorage.

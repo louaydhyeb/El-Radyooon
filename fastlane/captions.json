@@ -1,0 +1,29 @@
+{
+  "fr-FR": {
+    "home": ["Radio en direct", "40 000 radios.\nUn seul écran.", "Découvrez, lancez, écoutez."],
+    "globe": ["Globe en direct", "Faites tourner\nla Terre.", "Arrêtez-vous quelque part, écoutez sur place."],
+    "tuner": ["Tuner", "Le plaisir de\nchercher.", "Un cadran, du grésillement, puis la radio."],
+    "player": ["Lecteur", "Le direct,\nen grand.", "Titre en cours, minuterie et volume."],
+    "explore": ["Explorer", "Pays, genre,\nlangue.", "Trouvez la station qu’il vous faut."],
+    "favorites": ["Sans compte", "Vos radios\nrestent à vous.", "Les favoris sont gardés sur l’appareil."],
+    "settings": ["Langues", "Français, English,\nالعربية", "L’app parle votre langue."]
+  },
+  "en-US": {
+    "home": ["Live radio", "40,000 stations.\nOne screen.", "Discover, tap, listen."],
+    "globe": ["Living globe", "Spin\nthe Earth.", "Stop anywhere and hear what’s on there."],
+    "tuner": ["Tuner", "Find it\nby ear.", "A dial, some static, then the radio."],
+    "player": ["Player", "Live radio,\nfront and center.", "Current song, sleep timer and volume."],
+    "explore": ["Explore", "Country, genre,\nlanguage.", "Find the station that suits you."],
+    "favorites": ["No account", "Your stations\nstay yours.", "Favorites are kept on your device."],
+    "settings": ["Languages", "English, français,\nالعربية", "The app speaks your language."]
+  },
+  "ar": {
+    "home": ["راديو مباشر", "٤٠ ألف محطة.\nشاشة واحدة.", "اكتشف، المس، استمع."],
+    "globe": ["الكرة الأرضية الحية", "أدِر\nالأرض.", "توقف في أي مكان واستمع إلى إذاعاته."],
+    "tuner": ["موالف الراديو", "ابحث عنها\nبأذنك.", "مؤشر وقليل من التشويش، ثم المحطة."],
+    "player": ["المشغل", "البث المباشر\nبحجم أكبر.", "الأغنية الحالية ومؤقت النوم والصوت."],
+    "explore": ["استكشف", "البلد والنوع\nواللغة.", "اعثر على المحطة التي تناسبك."],
+    "favorites": ["بدون حساب", "محطاتك\nتبقى لك.", "المفضلة محفوظة على جهازك."],
+    "settings": ["اللغات", "العربية، English،\nfrançais", "التطبيق يتحدث لغتك."]
+  }
+}

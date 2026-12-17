@@ -1,0 +1,5 @@
+Nouveau : le tuner ! Tournez le cadran comme sur une vieille radio : ça grésille entre les stations, puis l’œil magique se ferme quand le signal est bon.
+
+• Huit bandes : vos favoris, votre pays, le monde, jazz, électro, rock, infos et lo-fi
+• Les stations dont le nom contient une fréquence FM sont à leur vraie place
+• Le grésillement se coupe d’un geste

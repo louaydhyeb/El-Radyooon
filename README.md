@@ -93,6 +93,33 @@ npx eas-cli@latest build --platform android --profile production
 
 The production profile outputs an AAB, with R8 minify and `mapping.txt`.
 
+## Publishing on Google Play (fastlane)
+
+EAS builds and signs the app; [fastlane](https://docs.fastlane.tools/actions/supply/) publishes it with the texts, release notes and screenshots kept in `fastlane/metadata/android/<language>/`. Use it instead of `eas submit`, which sends only the build.
+
+Set up once:
+
+1. `brew install fastlane`
+2. In [Google Cloud](https://console.cloud.google.com/), enable the **Google Play Android Developer API**, create a service account, then a JSON key for it.
+3. Save the key as `~/.config/el-radyooon/play-key.json` (or set `PLAY_KEY` to its path). Never commit it.
+4. In Play Console, **Users and permissions**, invite the service account's email for this app, with the right to manage releases and the store listing.
+5. `fastlane pull` downloads the texts that are online now.
+
+For each version:
+
+1. Raise the version in `app.json`, and write `changelogs/default.txt` in each language (500 characters at most).
+2. If screens changed, start an emulator with a **release** build of the app and run `node scripts/store-screenshots.mjs`. Captions are in `fastlane/captions.json`.
+3. `npx eas-cli@latest build --platform android --profile production`
+4. `fastlane check`, then `fastlane release`
+
+| Command | What it does |
+| --- | --- |
+| `fastlane pull` | Downloads the online texts over the local ones; keeps your phone screenshots |
+| `fastlane check` | Checks lengths and image sizes, then has Google validate the listing; publishes nothing |
+| `fastlane listing` | Publishes texts and images, without a new build |
+| `fastlane internal` | Puts the last EAS build on the internal track, as a draft |
+| `fastlane release` | Publishes the last EAS build to 100% of users, with its notes, texts and images |
+
 ## Project layout
 
 ```

@@ -52,3 +52,13 @@ Design.html
 # Android Studio / IntelliJ
 .idea/
 *.iml
+
+# fastlane: the Google Play key must stay out of the repository
+/fastlane/build/
+/fastlane/report.xml
+/fastlane/README.md
+*play-key*.json
+*service-account*.json
+
+# Unframed store screenshots, retaken by scripts/store-screenshots.mjs
+/store-assets/android/raw/*/

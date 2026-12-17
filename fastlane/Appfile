@@ -1,0 +1,3 @@
+package_name("com.elradyooon.app")
+# Never in the repository: this key can publish the app.
+json_key_file(ENV["PLAY_KEY"] || File.expand_path("~/.config/el-radyooon/play-key.json"))
