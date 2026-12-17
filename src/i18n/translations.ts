@@ -213,7 +213,7 @@ export const fr = {
   'settings.about': 'À propos',
   'settings.tutorial': 'Revoir le tutoriel',
   'settings.tutorialSub': 'Le globe, les titres et les réveils en bref',
-  'settings.version': 'El Radyooon 1.3.1',
+  'settings.version': 'El Radyooon 1.3.2',
   'settings.aboutBody':
     'Radios en direct via Radio Browser. Aucun compte, stockage local uniquement.',
 
@@ -500,7 +500,7 @@ export const en: Record<keyof typeof fr, string> = {
   'settings.about': 'About',
   'settings.tutorial': 'See the tutorial again',
   'settings.tutorialSub': 'The globe, songs and alarms in brief',
-  'settings.version': 'El Radyooon 1.3.1',
+  'settings.version': 'El Radyooon 1.3.2',
   'settings.aboutBody': 'Live radio via Radio Browser. No account, local storage only.',
 
   'alarm.title': 'Alarm',
@@ -783,7 +783,7 @@ export const ar: Record<keyof typeof fr, string> = {
   'settings.about': 'حول',
   'settings.tutorial': 'إعادة عرض الجولة',
   'settings.tutorialSub': 'الكرة الأرضية والأغاني والمنبّهات باختصار',
-  'settings.version': 'El Radyooon 1.3.1',
+  'settings.version': 'El Radyooon 1.3.2',
   'settings.aboutBody': 'إذاعات مباشرة عبر Radio Browser. بدون حساب، تخزين محلي فقط.',
 
   'alarm.title': 'المنبّه',
