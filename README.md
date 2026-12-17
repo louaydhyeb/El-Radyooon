@@ -115,9 +115,11 @@ For each version:
 If the build fails on EAS for lack of memory, make it on your computer. It is signed with the same key:
 
 ```bash
-npx eas-cli@latest build --platform android --profile production --local --output fastlane/build/app.aab
-fastlane release aab:fastlane/build/app.aab
+EAS_LOCAL_BUILD_ARTIFACTS_DIR="$PWD/fastlane/build" npx eas-cli@latest build --platform android --profile production --local
+fastlane release aab:fastlane/build/build-<number>.aab
 ```
+
+Don't use `--output`: the R8 mapping file is written to the same path and replaces the bundle.
 
 | Command | What it does |
 | --- | --- |
