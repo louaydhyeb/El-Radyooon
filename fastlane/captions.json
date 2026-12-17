@@ -2,6 +2,8 @@
   "fr-FR": {
     "home": ["Radio en direct", "40 000 radios.\nUn seul écran.", "Découvrez, lancez, écoutez."],
     "globe": ["Globe en direct", "Faites tourner\nla Terre.", "Arrêtez-vous quelque part, écoutez sur place."],
+    "board": ["Le grand tableau", "Les chansons du\nmonde, en direct.", "Touchez un titre, écoutez sa radio."],
+    "window": ["La fenêtre", "Le ciel de\nlà-bas.", "Le soleil, la lune et l’heure de la radio."],
     "tuner": ["Tuner", "Le plaisir de\nchercher.", "Un cadran, du grésillement, puis la radio."],
     "player": ["Lecteur", "Le direct,\nen grand.", "Titre en cours, minuterie et volume."],
     "explore": ["Explorer", "Pays, genre,\nlangue.", "Trouvez la station qu’il vous faut."],
@@ -11,6 +13,8 @@
   "en-US": {
     "home": ["Live radio", "40,000 stations.\nOne screen.", "Discover, tap, listen."],
     "globe": ["Living globe", "Spin\nthe Earth.", "Stop anywhere and hear what’s on there."],
+    "board": ["The board", "Songs on air,\nworldwide.", "Tap a title and hear its station."],
+    "window": ["The window", "See the sky\nover there.", "The sun, the moon and the station’s local time."],
     "tuner": ["Tuner", "Find it\nby ear.", "A dial, some static, then the radio."],
     "player": ["Player", "Live radio,\nfront and center.", "Current song, sleep timer and volume."],
     "explore": ["Explore", "Country, genre,\nlanguage.", "Find the station that suits you."],
@@ -20,6 +24,8 @@
   "ar": {
     "home": ["راديو مباشر", "٤٠ ألف محطة.\nشاشة واحدة.", "اكتشف، المس، استمع."],
     "globe": ["الكرة الأرضية الحية", "أدِر\nالأرض.", "توقف في أي مكان واستمع إلى إذاعاته."],
+    "board": ["لوحة الأغاني", "أغاني العالم\nالآن.", "المس عنواناً واستمع إلى إذاعته."],
+    "window": ["النافذة", "شاهد السماء\nهناك.", "الشمس والقمر والتوقيت المحلي للإذاعة."],
     "tuner": ["موالف الراديو", "ابحث عنها\nبأذنك.", "مؤشر وقليل من التشويش، ثم المحطة."],
     "player": ["المشغل", "البث المباشر\nبحجم أكبر.", "الأغنية الحالية ومؤقت النوم والصوت."],
     "explore": ["استكشف", "البلد والنوع\nواللغة.", "اعثر على المحطة التي تناسبك."],

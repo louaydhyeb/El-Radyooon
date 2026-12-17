@@ -1,5 +1,5 @@
-Nouveau : le tuner ! Tournez le cadran comme sur une vieille radio : ça grésille entre les stations, puis l’œil magique se ferme quand le signal est bon.
+Deux nouveautés pour voyager à l’oreille !
 
-• Huit bandes : vos favoris, votre pays, le monde, jazz, électro, rock, infos et lo-fi
-• Les stations dont le nom contient une fréquence FM sont à leur vraie place
-• Le grésillement se coupe d’un geste
+• Le grand tableau : les chansons qui passent en ce moment dans le monde, comme sur un vieux panneau d’aéroport. Touchez-en une pour l’écouter en direct
+• La fenêtre : depuis le lecteur, regardez le ciel de la ville d’où vient la radio, avec son soleil, sa lune et son heure
+• Les titres en arabe et ceux avec une apostrophe s’affichent correctement

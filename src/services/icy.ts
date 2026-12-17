@@ -8,7 +8,7 @@ export type NowPlaying = {
 const ICY_TIMEOUT_MS = 7000;
 const MAX_METAINT = 48_000;
 const IGNORE_TITLE = /^(unknown|n\/?a|-|–|—|\.|null|undefined)?$/i;
-const USER_AGENT = 'ElRadyooon/1.3.2';
+const USER_AGENT = 'ElRadyooon/1.3.3';
 
 function decodeEntities(value: string): string {
   return value

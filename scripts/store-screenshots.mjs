@@ -35,14 +35,16 @@ const LANGUAGES = {
   'en-US': { dictionary: 'en', locale: 'en-US', station: 'Classic Vinyl' },
   ar: { dictionary: 'ar', locale: 'ar-TN', station: 'Radio Misk' },
 };
-/** In the order of the store. */
-const SCREENS = ['home', 'globe', 'tuner', 'player', 'explore', 'favorites', 'settings'];
+/** In the order of the store, which takes 8 at most: the settings have a caption but no room. */
+const SCREENS = ['home', 'globe', 'board', 'window', 'tuner', 'player', 'explore', 'favorites'];
 /** Stations passed on the way that are also made favorites. */
 const FAVORITES = 3;
 const MAX_STATIONS = 26;
 const WIDTH = 1440;
 const HEIGHT = 2560;
 const STATUS_BAR = 0.054;
+/** Of the Pixel 10 Pro emulator, which the fixed positions below are for. */
+const SCREEN_WIDTH = 1280;
 const CHROME_TRIES = 3;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const ADB = process.env.ANDROID_HOME
@@ -153,12 +155,13 @@ async function takeScreenshots(phone, language, text) {
   shell('am', 'start', '-n', `${APP}/.MainActivity`);
   await tap(text['welcome.skip']);
 
-  await waitFor(text['a11y.listen']);
-  await wait(2000);
+  await waitFor(text['board.title']);
+  // For the stations below, which may be under the edge of the screen.
+  await wait(8000);
 
   // Home can't be read once a radio animates it, so its buttons are located beforehand.
   const spots = {};
-  for (const key of ['nav.home', 'nav.explore', 'nav.favorites', 'a11y.settings', 'globe.title']) {
+  for (const key of ['nav.home', 'nav.explore', 'nav.favorites', 'board.title', 'globe.title']) {
     // The lowest one: in Arabic, hearts have the same label as the favorites tab.
     spots[key] = (await waitFor(text[key])).sort((a, b) => b.y - a.y)[0];
   }
@@ -190,6 +193,13 @@ async function takeScreenshots(phone, language, text) {
   await tap(text['globe.openPlayer'], { partial: true });
   await wait(9000);
   shoot('player');
+  // The moving equalizer keeps the player from being read: its button is mirrored in Arabic.
+  const windowButton = { x: 1054, y: 240 };
+  const mirrored = LANGUAGES[language].dictionary === 'ar';
+  tapAt(mirrored ? { ...windowButton, x: SCREEN_WIDTH - windowButton.x } : windowButton);
+  await wait(7000);
+  shoot('window');
+  await back();
   await back();
   await back();
 
@@ -200,8 +210,11 @@ async function takeScreenshots(phone, language, text) {
   await open('nav.favorites', 3000);
   shoot('favorites');
   await open('nav.home', 1500);
-  await open('a11y.settings', 2500);
-  shoot('settings');
+  // Long enough to fill every line, then for the radio of the touched one to start.
+  await open('board.title', 20_000);
+  tapAt({ x: 500, y: 900 });
+  await wait(10_000);
+  shoot('board');
   await back();
 
   await open('globe.title', 0);

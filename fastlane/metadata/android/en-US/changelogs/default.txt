@@ -1,5 +1,5 @@
-New: the tuner! Turn the dial like on an old radio: static crackles between stations, then the magic eye closes when the signal is clear.
+Two new ways to travel by ear!
 
-• Eight bands: your favorites, your country, the world, jazz, electronic, rock, news and lo-fi
-• Stations with an FM frequency in their name sit at their real place on the dial
-• Turn the static off with one tap
+• The board: songs playing around the world right now, like on an old airport display. Tap one to hear it live
+• The window: from the player, see the sky over the place the station comes from, with its sun, moon and local time
+• Song titles in Arabic, and those with an apostrophe, now show correctly
