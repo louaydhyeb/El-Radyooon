@@ -52,6 +52,7 @@
     },
     "plugins": [
       "./plugins/with-gradle-memory",
+      "./plugins/with-eas-native-memory",
       "./plugins/with-system-bar-theme",
       "expo-font",
       [
