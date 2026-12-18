@@ -18,6 +18,8 @@ type SettingsState = {
   tunerStatic: boolean;
   /** The clatter of the song board's letters. */
   boardSound: boolean;
+  /** Used the app when the globe and the tuner were free, and so keeps them. */
+  onceFree: boolean;
   setHideBroken: (value: boolean) => void;
   setLocale: (locale: AppLocale) => void;
   markWelcomeSeen: () => void;
@@ -35,6 +37,7 @@ export const useSettingsStore = create<SettingsState>()(
       tripMinutes: 3,
       tunerStatic: true,
       boardSound: false,
+      onceFree: false,
       setHideBroken: (hideBroken) => set({ hideBroken }),
       setLocale: (locale) => {
         applyLayoutDirection(locale);
@@ -47,9 +50,9 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'wave-settings',
-      version: 6,
+      version: 7,
       storage: createJSONStorage(() => AsyncStorage),
-      migrate: (persisted) => {
+      migrate: (persisted, version) => {
         const data = persisted as Partial<SettingsState>;
         const locale: AppLocale = data.locale === 'en' || data.locale === 'ar' ? data.locale : 'fr';
         return {
@@ -59,11 +62,24 @@ export const useSettingsStore = create<SettingsState>()(
           tripMinutes: data.tripMinutes ?? 3,
           tunerStatic: data.tunerStatic ?? true,
           boardSound: data.boardSound ?? false,
+          // Premium came with version 7.
+          onceFree: data.onceFree ?? version < 7,
         };
       },
       onRehydrateStorage: () => (state) => {
         if (state?.locale) {
           applyLayoutDirection(state.locale);
+        }
+        // The oldest versions saved no settings. Radios played before the tutorial was ever seen
+        // give their users away.
+        if (state && !state.onceFree && !state.welcomeSeen) {
+          AsyncStorage.getItem('wave-recents')
+            .then((recents) => {
+              if (recents != null) {
+                useSettingsStore.setState({ onceFree: true });
+              }
+            })
+            .catch(() => undefined);
         }
       },
     },

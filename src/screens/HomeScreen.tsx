@@ -17,6 +17,7 @@ import { HeroStationCard } from '../components/cards/HeroStationCard';
 import { HorizontalStationCard } from '../components/cards/HorizontalStationCard';
 import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
 import { Icon } from '../components/Icon';
+import { PremiumBadge } from '../components/PremiumBadge';
 import { PressableScale } from '../components/PressableScale';
 import { SearchBar } from '../components/SearchBar';
 import { useFavoritesStore } from '../store/favoritesStore';
@@ -204,6 +205,7 @@ export function HomeScreen() {
               {t('globe.hint')}
             </Text>
           </View>
+          <PremiumBadge feature="globe" />
         </PressableScale>
 
         <PressableScale
@@ -221,6 +223,7 @@ export function HomeScreen() {
               {t('tuner.hint')}
             </Text>
           </View>
+          <PremiumBadge feature="tuner" />
         </PressableScale>
 
         <PressableScale
@@ -238,6 +241,7 @@ export function HomeScreen() {
               {t('board.hint')}
             </Text>
           </View>
+          <PremiumBadge feature="board" />
         </PressableScale>
 
         <PressableScale

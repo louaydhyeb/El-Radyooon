@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import type { AppLocale } from '../i18n/translations';
 import { requestUpdate, restartToUpdate } from '../services/appUpdate';
 import { nextEnabledAlarm, useAlarmStore } from '../store/alarmStore';
+import { TRIAL_DAYS, usePremiumStatus, useTrialDaysLeft } from '../store/premiumStore';
 import { useRecentsStore } from '../store/recentsStore';
 import { useSongsStore } from '../store/songsStore';
 import { useSettingsStore } from '../store/settingsStore';
@@ -38,6 +39,8 @@ export function SettingsScreen() {
   const alarms = useAlarmStore((s) => s.alarms);
   const nextAlarm = nextEnabledAlarm(alarms);
   const updateStatus = useUpdateStore((s) => s.status);
+  const premiumStatus = usePremiumStatus();
+  const trialDays = useTrialDaysLeft();
   const updateProgress = useUpdateStore((s) => s.progress);
 
   return (
@@ -83,6 +86,35 @@ export function SettingsScreen() {
           </View>
           <Icon name="alarm" size={20} color={colors.primaryFixed} />
         </PressableScale>
+
+        {premiumStatus !== 'free' ? (
+          <>
+            <Text style={styles.kicker}>{t('premium.title')}</Text>
+            <PressableScale
+              style={styles.row}
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Premium')}
+            >
+              <View style={styles.rowText}>
+                <Text style={styles.rowTitle}>{t('premium.settingsTitle')}</Text>
+                <Text style={styles.rowSub}>
+                  {premiumStatus === 'owned'
+                    ? t('premium.ownedTitle')
+                    : premiumStatus === 'trial'
+                      ? t('premium.daysLeft', { count: trialDays })
+                      : premiumStatus === 'offer'
+                        ? t('premium.badgeOffer', { count: TRIAL_DAYS })
+                        : t('premium.endedTitle')}
+                </Text>
+              </View>
+              <Icon
+                name={premiumStatus === 'ended' ? 'lock' : 'lock-open'}
+                size={20}
+                color={colors.primaryFixed}
+              />
+            </PressableScale>
+          </>
+        ) : null}
 
         <Text style={styles.kicker}>{t('settings.playback')}</Text>
         <View style={styles.card}>

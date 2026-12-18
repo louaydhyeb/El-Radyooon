@@ -1,5 +1,6 @@
 Deux nouveautés pour voyager à l’oreille !
 
-• Le grand tableau : les chansons qui passent en ce moment dans le monde, comme sur un vieux panneau d’aéroport. Touchez-en une pour l’écouter en direct
-• La fenêtre : depuis le lecteur, regardez le ciel de la ville d’où vient la radio, avec son soleil, sa lune et son heure
+• Le grand tableau : les chansons qui passent en ce moment dans le monde. Touchez-en une pour l’écouter
+• La fenêtre : depuis le lecteur, regardez le ciel de la ville d’où vient la radio
 • Les titres en arabe et ceux avec une apostrophe s’affichent correctement
+• Ces deux nouveautés font partie de Premium : 3 jours gratuits, puis un seul achat. Vous aviez déjà l’app ? Le globe et le tuner restent gratuits pour vous

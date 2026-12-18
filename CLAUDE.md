@@ -37,6 +37,7 @@ Expo Go is insufficient: lock-screen controls, audio sampling and the home widge
 
 - `release` and `listing` change what everybody sees, and replace the online screenshots. Never run them without the user's explicit go-ahead.
 - Texts and images belong to no track: sent along with an internal release, they would go public. That's why `internal` skips them.
+- `scripts/store-screenshots.mjs` starts the Premium trial itself, since it erases the app's data.
 - `scripts/store-screenshots.mjs` finds buttons by their text in `translations.ts`. Screens that animate all the time (Explore, Home while a radio plays) can't be read by `uiautomator`, so positions are noted beforehand.
 
 ## Architecture
@@ -72,6 +73,17 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 
 - It only works in an app installed by the Play Store; elsewhere `check()` rejects and nothing is shown. Test with Play Console's internal app sharing, or by having `createManager()` return Google's `FakeAppUpdateManager`.
 - The panel is only offered over `Tabs`, never while an alarm rings. A refused version isn't offered again for 7 days, but stays available in Settings.
+
+### Premium
+
+The globe, tuner, board and window are sold together on Android as `premium`, a one-time product of Play Console, after a free trial of 3 days. Elsewhere (`premiumSold` is false) everything is open.
+
+- `PremiumGate` wraps the four screens in `RootNavigator.tsx`, so every way in is covered. A locked screen isn't mounted; an open one stays open until the user leaves.
+- `premiumStore` holds the rules and `src/services/premium.ts` talks to Google. Only a successful "not owned" answer locks again, never an error.
+- Purchases must be acknowledged within 3 days or Google refunds them. `refresh()` retries at every launch.
+- The trial is saved only on the phone, so erasing the app's data restarts it. Google's device recall would prevent that, but it is a beta for apps that already sell enough.
+- `settingsStore.onceFree` marks people who used the app before Premium: they keep the globe and tuner.
+- Never import `expo-iap` statically, except for types: it can't start without its native part.
 
 ### Stores
 

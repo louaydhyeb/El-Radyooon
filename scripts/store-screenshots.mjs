@@ -172,6 +172,8 @@ async function takeScreenshots(phone, language, text) {
 
   // Started from the tuner, whose card says when there is sound and leads to the player.
   await tap(text['tuner.title']);
+  // The app's data was erased, so Premium is locked. The trial opens it all.
+  await tap(text['premium.tryFree'].replace('{count}', '3'));
   await wait(3000);
   const { station } = LANGUAGES[language];
   for (let passed = 1; ; passed += 1) {

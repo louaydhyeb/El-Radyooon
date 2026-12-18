@@ -15,6 +15,7 @@ import { AddToListSheet } from '../components/StationListSheets';
 import { useAlarmStore } from '../store/alarmStore';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
+import { usePremiumStatus } from '../store/premiumStore';
 import { songKey, useSongsStore } from '../store/songsStore';
 import { SNOOZE_MINUTES, snoozeAlarm } from '../services/alarm';
 import { audioService } from '../services/audioService';
@@ -40,6 +41,7 @@ export function PlayerScreen() {
   const insets = useSafeAreaInsets();
   const station = usePlayerStore((s) => s.currentStation);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const windowStatus = usePremiumStatus('window');
   const isBuffering = usePlayerStore((s) => s.isBuffering);
   const volume = usePlayerStore((s) => s.volume);
   const error = usePlayerStore((s) => s.error);
@@ -208,6 +210,11 @@ export function PlayerScreen() {
             style={styles.ghostBtn}
           >
             <Icon name="nights-stay" size={20} color={colors.primaryFixed} />
+            {windowStatus === 'offer' || windowStatus === 'ended' ? (
+              <View style={styles.lock}>
+                <Icon name="lock" size={11} color={colors.onSurfaceVariant} />
+              </View>
+            ) : null}
           </PressableScale>
           <PressableScale
             accessibilityLabel={t('player.moreOptions')}
@@ -501,6 +508,11 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  lock: {
+    position: 'absolute',
+    end: 2,
+    bottom: 2,
   },
   heroBlock: {
     flex: 1,

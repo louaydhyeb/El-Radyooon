@@ -8,6 +8,7 @@ Mobile app built with **Expo / React Native** (Android, iOS).
 
 - Home: trending stations, genres, recently played
 - Tuner: turn an FM-style dial through the static until a station locks in
+- Premium (Android): the globe, tuner, board and window are free for 3 days, then unlocked by one purchase
 - Explore: search, country, tags, codecs, hide offline streams
 - Player: live playback, volume, sleep timer, share
 - Local favorites (sort, export) — nothing is uploaded to your own server

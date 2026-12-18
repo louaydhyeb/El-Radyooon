@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNav } from '../components/BottomNav';
 import { MiniPlayer } from '../components/MiniPlayer';
+import { PremiumGate } from '../components/PremiumGate';
 import { UpdateCard } from '../components/UpdateCard';
 import { AlarmsScreen } from '../screens/AlarmsScreen';
 import { BoardScreen } from '../screens/BoardScreen';
@@ -13,6 +14,7 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { GlobeScreen } from '../screens/GlobeScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ListDetailScreen } from '../screens/ListDetailScreen';
+import { PaywallScreen } from '../screens/PaywallScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
 import { SongsScreen } from '../screens/SongsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -90,6 +92,38 @@ function TabLayout() {
   );
 }
 
+function GatedWindow() {
+  return (
+    <PremiumGate feature="window">
+      <WindowScreen />
+    </PremiumGate>
+  );
+}
+
+function GatedGlobe() {
+  return (
+    <PremiumGate feature="globe">
+      <GlobeScreen />
+    </PremiumGate>
+  );
+}
+
+function GatedTuner() {
+  return (
+    <PremiumGate feature="tuner">
+      <TunerScreen />
+    </PremiumGate>
+  );
+}
+
+function GatedBoard() {
+  return (
+    <PremiumGate feature="board">
+      <BoardScreen />
+    </PremiumGate>
+  );
+}
+
 type Props = {
   /** Open on the tutorial instead of Home. Only read when the app starts. */
   showWelcome: boolean;
@@ -120,24 +154,25 @@ export function RootNavigator({ showWelcome }: Props) {
         />
         <Stack.Screen
           name="Window"
-          component={WindowScreen}
+          component={GatedWindow}
           options={{ animation: 'fade', presentation: 'fullScreenModal', gestureEnabled: false }}
         />
         <Stack.Screen
           name="Globe"
-          component={GlobeScreen}
+          component={GatedGlobe}
           options={{ animation: 'fade', gestureEnabled: false }}
         />
         <Stack.Screen
           name="Tuner"
-          component={TunerScreen}
+          component={GatedTuner}
           options={{ animation: 'fade', gestureEnabled: false }}
         />
         <Stack.Screen
           name="Board"
-          component={BoardScreen}
+          component={GatedBoard}
           options={{ animation: 'fade', gestureEnabled: false }}
         />
+        <Stack.Screen name="Premium" component={PaywallScreen} options={{ animation: 'fade' }} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Alarms" component={AlarmsScreen} />
         <Stack.Screen name="Songs" component={SongsScreen} />
