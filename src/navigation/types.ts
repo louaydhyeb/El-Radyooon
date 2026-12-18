@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { PremiumFeature } from '../store/premiumStore';
 
 export type FavoritesStackParamList = {
   FavoritesHome: undefined;
@@ -19,6 +20,8 @@ export type RootStackParamList = {
   Globe: undefined;
   Tuner: undefined;
   Board: undefined;
+  /** Sells El Radyooon+. With a feature, opens it once bought. */
+  Premium: { feature?: PremiumFeature } | undefined;
   Settings: undefined;
   Alarms: undefined;
   Songs: undefined;

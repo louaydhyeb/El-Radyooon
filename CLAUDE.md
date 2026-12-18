@@ -73,6 +73,15 @@ El Radyooon is a live radio app with no backend: stations come from the public R
 - It only works in an app installed by the Play Store; elsewhere `check()` rejects and nothing is shown. Test with Play Console's internal app sharing, or by having `createManager()` return Google's `FakeAppUpdateManager`.
 - The panel is only offered over `Tabs`, never while an alarm rings. A refused version isn't offered again for 7 days, but stays available in Settings.
 
+### El Radyooon+ (premium)
+
+The globe, the board, the tuner and the window are sold together as a one-time Google Play product, `premium` (`PREMIUM_SKU` in `src/services/premium.ts`), through `expo-iap`. There is no server: what Google Play reports is trusted and kept in `premiumStore`.
+
+- Open those screens with `openPremiumFeature()`, never `navigate('Globe')` directly. Each gives `FREE_TRIES` free openings, then `PremiumScreen` sells it and opens the screen once bought.
+- Users who had already finished the tutorial when this version first started are `grandfathered` and keep everything. That is decided once; don't reset it.
+- Purchases are acknowledged with `finishTransaction`, or Google refunds them after 3 days. Ownership is read again on every return to the app, so a refund closes the features.
+- Nothing is locked in Expo Go. Testing a purchase needs a build installed from a Play Console testing track, with a license tester account.
+
 ### Stores
 
 - Import `create` from `src/store/create.ts`, **not** from `zustand`. It wraps `createWithEqualityFn` to avoid infinite re-renders under React 19.
