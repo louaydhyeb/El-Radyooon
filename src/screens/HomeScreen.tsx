@@ -19,6 +19,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { SearchBar } from '../components/SearchBar';
+import { openPremiumFeature } from '../services/premium';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { usePlayerStore } from '../store/playerStore';
 import { useRecentsStore } from '../store/recentsStore';
@@ -190,7 +191,7 @@ export function HomeScreen() {
         </ScrollView>
 
         <PressableScale
-          onPress={() => navigation.navigate('Globe')}
+          onPress={() => openPremiumFeature('Globe')}
           scale={0.98}
           accessibilityRole="button"
           style={styles.surprise}
@@ -207,7 +208,7 @@ export function HomeScreen() {
         </PressableScale>
 
         <PressableScale
-          onPress={() => navigation.navigate('Tuner')}
+          onPress={() => openPremiumFeature('Tuner')}
           scale={0.98}
           accessibilityRole="button"
           style={styles.surprise}
@@ -224,7 +225,7 @@ export function HomeScreen() {
         </PressableScale>
 
         <PressableScale
-          onPress={() => navigation.navigate('Board')}
+          onPress={() => openPremiumFeature('Board')}
           scale={0.98}
           accessibilityRole="button"
           style={styles.surprise}

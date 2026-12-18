@@ -34,6 +34,7 @@ import { useT } from '../i18n';
 import type { TranslationKey } from '../i18n/translations';
 import type { RootStackParamList } from '../navigation/types';
 import { globeStart } from '../services/globeStations';
+import { enterFeature } from '../store/premiumStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { colors, fonts, radii, shadows, typography } from '../theme/tokens';
 import { sunPosition } from '../utils/globe';
@@ -129,18 +130,26 @@ export function WelcomeScreen() {
 
   const finish = (openGlobe: boolean) => {
     useSettingsStore.getState().markWelcomeSeen();
+    // Once its free openings are used, the globe gives way to the screen that sells it.
+    const globe = openGlobe
+      ? enterFeature('Globe')
+        ? ({ name: 'Globe' } as const)
+        : ({ name: 'Premium', params: { feature: 'Globe' } } as const)
+      : null;
     if (navigation.canGoBack()) {
       // Opened from Settings.
-      if (openGlobe) {
+      if (globe?.name === 'Globe') {
         navigation.replace('Globe');
+      } else if (globe) {
+        navigation.replace('Premium', globe.params);
       } else {
         navigation.goBack();
       }
       return;
     }
     navigation.reset(
-      openGlobe
-        ? { index: 1, routes: [{ name: 'Tabs' }, { name: 'Globe' }] }
+      globe
+        ? { index: 1, routes: [{ name: 'Tabs' }, globe] }
         : { index: 0, routes: [{ name: 'Tabs' }] },
     );
   };

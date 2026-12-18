@@ -20,6 +20,7 @@ import { SNOOZE_MINUTES, snoozeAlarm } from '../services/alarm';
 import { audioService } from '../services/audioService';
 import { colors, fonts, shadows } from '../theme/tokens';
 import { formatNowPlaying } from '../services/icy';
+import { openPremiumFeature } from '../services/premium';
 import { countryFlag, formatBitrate, formatCodec, stationLocation } from '../utils/station';
 import { afterSheetCloses } from '../utils/sheet';
 import { SLEEP_TIMER_OPTIONS } from '../utils/constants';
@@ -204,7 +205,7 @@ export function PlayerScreen() {
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('window.open')}
-            onPress={() => navigation.navigate('Window')}
+            onPress={() => openPremiumFeature('Window')}
             style={styles.ghostBtn}
           >
             <Icon name="nights-stay" size={20} color={colors.primaryFixed} />

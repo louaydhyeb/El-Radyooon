@@ -24,6 +24,7 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { startAlarmService } from './src/services/alarm';
 import { startAppUpdates } from './src/services/appUpdate';
 import { startHomeWidgetSync } from './src/services/homeWidget';
+import { startPremium } from './src/services/premium';
 import { useSettingsStore } from './src/store/settingsStore';
 import { colors } from './src/theme/tokens';
 
@@ -89,10 +90,12 @@ export default function App() {
     const stopWidget = startHomeWidgetSync();
     const stopAlarm = startAlarmService();
     const stopUpdates = startAppUpdates();
+    const stopPremium = startPremium();
     return () => {
       stopWidget();
       stopAlarm();
       stopUpdates();
+      stopPremium();
     };
   }, [loaded]);
 

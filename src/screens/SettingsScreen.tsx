@@ -10,6 +10,7 @@ import type { AppLocale } from '../i18n/translations';
 import { requestUpdate, restartToUpdate } from '../services/appUpdate';
 import { nextEnabledAlarm, useAlarmStore } from '../store/alarmStore';
 import { useRecentsStore } from '../store/recentsStore';
+import { isUnlocked, usePremiumStore } from '../store/premiumStore';
 import { useSongsStore } from '../store/songsStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { useUpdateStore } from '../store/updateStore';
@@ -39,6 +40,9 @@ export function SettingsScreen() {
   const nextAlarm = nextEnabledAlarm(alarms);
   const updateStatus = useUpdateStore((s) => s.status);
   const updateProgress = useUpdateStore((s) => s.progress);
+  const premiumOwned = usePremiumStore((s) => s.owned);
+  const grandfathered = usePremiumStore((s) => s.grandfathered);
+  const premiumUnlocked = isUnlocked({ owned: premiumOwned, grandfathered });
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -72,6 +76,29 @@ export function SettingsScreen() {
           </View>
           <Text style={styles.hint}>{t('settings.languageHint')}</Text>
         </View>
+
+        <Text style={styles.kicker}>{t('premium.name')}</Text>
+        <PressableScale
+          style={styles.row}
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Premium')}
+        >
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>{t('premium.tagline')}</Text>
+            <Text style={styles.rowSub}>
+              {premiumOwned
+                ? t('premium.owned')
+                : premiumUnlocked
+                  ? t('premium.grandfathered')
+                  : t('premium.settingsSub')}
+            </Text>
+          </View>
+          <Icon
+            name={premiumUnlocked ? 'check-circle' : 'travel-explore'}
+            size={20}
+            color={colors.primaryFixed}
+          />
+        </PressableScale>
 
         <Text style={styles.kicker}>{t('alarm.title')}</Text>
         <PressableScale style={styles.row} onPress={() => navigation.navigate('Alarms')}>

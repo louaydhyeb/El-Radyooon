@@ -14,6 +14,7 @@ import { GlobeScreen } from '../screens/GlobeScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ListDetailScreen } from '../screens/ListDetailScreen';
 import { PlayerScreen } from '../screens/PlayerScreen';
+import { PremiumScreen } from '../screens/PremiumScreen';
 import { SongsScreen } from '../screens/SongsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { TunerScreen } from '../screens/TunerScreen';
@@ -137,6 +138,11 @@ export function RootNavigator({ showWelcome }: Props) {
           name="Board"
           component={BoardScreen}
           options={{ animation: 'fade', gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="Premium"
+          component={PremiumScreen}
+          options={{ animation: 'slide_from_bottom' }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Alarms" component={AlarmsScreen} />
